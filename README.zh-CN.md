@@ -20,9 +20,9 @@ checkPaths:
   - scripts/validate-skills.mjs
   - "*/SKILL.md"
   - "*/scripts/**"
-lastReviewedAt: 2026-11-12
-lastReviewedCommit: "bb8edfb632333cc22a96894a16c85a2296e39408"
-lastReviewedNote: "Default ordinary Skills to public tiangong-lca on PATH; retain explicit controlled runtimes, source development and managed task semantics."
+lastReviewedAt: 2026-12-06
+lastReviewedCommit: "985278ef274c44283d2751d1c45a89cd7259c2e2"
+lastReviewedNote: "补充 dataset-fusion 与 full-context-localization 专项工作流说明，保持 PATH CLI、OAuth 与 Foundry 契约一致（#178）。"
 ---
 
 # 天工 LCA Skills
@@ -125,6 +125,8 @@ npx skills add https://github.com/tiangong-lca/agent-skills --skill foundry-tida
 - `$external-dataset-curated-import`：BAFU、USLCI 等结构化 LCA 数据包导入，走 CLI 转换、规范内容校验、证据审查和独立授权的 create/save/review。
 - `$source-evidence-dataset-development`：从 PDF、Word、URL、API、报告、数据库引用或科学文献进行 evidence-driven 数据新增或更新。
 - `$dataset-rls-maintenance`：在当前用户 RLS 可见范围内，对历史错误导入数据做清理、删除/退役、引用修复和 redo 计划；只编排 CLI maintenance plan 与 readback verification，不实现私有数据库访问。
+- `$dataset-fusion`：端到端融合质量评估（`D1`–`D9`）、隔离本地 openLCA IPC 基准测试、离线写前准入与仿真、OAuth 安全的渐进式 CLI 写入/删除及 120 行位级回读校验；只读分析委托 Foundry 只读库（经由 `foundry/reports/run.sh` 调用 `foundry/reports/_fusion_lib`），所有写入仅走公开 CLI 命令。
+- `$full-context-localization`：经授权的导入后多表批量全语境本地化编排（术语表与地理锁定、ISIC 家族聚类、整条记录上下文组装、可断点续传 SQLite 检查点、非目标语言字节级不可变门禁、双 Schema/内容卫生门禁、独立跨模型语义质检与外部模型数据处理登记）；单数据集本地 extract/apply 机制仍委托给 `$tidas-bilingual-transcreation`。
 
 ## 直接调用 CLI
 

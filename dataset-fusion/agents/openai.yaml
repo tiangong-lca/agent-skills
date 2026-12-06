@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dataset Fusion"
+  short_description: "Run D1-D9 fusion quality assessment, openLCA IPC benchmarking, offline admission, and OAuth-safe progressive CLI writes"
+  default_prompt: "Use $dataset-fusion as a thin coordinator over public tiangong-lca CLI commands and Foundry read-only helpers (foundry/reports/_fusion_lib via foundry/reports/run.sh). Pre-verify every CLI verb and flag with --help --json before planning, require CLI OAuth status/human login (--expect-email/--expect-user-id when supported)/whoami/doctor-auth with separate private session files, never request passwords/tokens/API keys, isolate openLCA with explicit -data and allocation settings, pause for explicit human confirmation at every plan decision point even during autonomous runs unless waived, never silently fall back from approved CLI/RLS writes to SQL or internal CLI modules, and close with 120-row bit-exact readback."

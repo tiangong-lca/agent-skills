@@ -36,9 +36,9 @@ checkPaths:
   - scripts/sync-tidas-public-rules.mjs
   - package.json
   - pnpm-lock.yaml
-lastReviewedAt: 2026-11-28
-lastReviewedCommit: d8a6c616646d5b91e58fd68bc36d5a11b65afd5a
-lastReviewedNote: "Skills #159 reviewed CLI-managed Foundry dispatch, caller CWD, scoped source/license admission and protocol-detected input preparation. Skills #160 reviewed pnpm/setup 3.1.2 and both validation/diagnostic invocations. Fixed Node24.19.0/pnpm11.24.0, pinned CLI qualification, public-install tests, four-platform gates, caches, original attempts and owner-controlled write authorization are preserved."
+lastReviewedAt: 2026-12-06
+lastReviewedCommit: 985278ef274c44283d2751d1c45a89cd7259c2e2
+lastReviewedNote: "Skills #178 added dataset-fusion and full-context-localization workflow skills with explicit boundary vs tidas-bilingual-transcreation and client-agnostic execution governance guardrails (CLI --help --json pre-verification, decision-point confirmation, and write-channel stop-and-report). Fixed Node24.19.0/pnpm11.24.0, pinned CLI qualification, public-install tests, four-platform gates, caches, original attempts and owner-controlled write authorization are preserved."
 related:
   - AGENTS.md
   - .docpact/config.yaml
@@ -62,10 +62,15 @@ related:
 - `README.md` and `README.zh-CN.md` explain installation and usage.
 - `.claude-plugin/marketplace.json` groups the existing skill packages for discovery. Its Foundry group lists the ordinary entry first, the on-demand authoring role, and the retained specialized workflows.
 
-Top-level Foundry scenario skills are allowed in this repository when they only encode workflow order and routing:
+Top-level Foundry and batch workflow skills are allowed in this repository when they only encode workflow order, verification gates, and routing:
 
 - `external-dataset-curated-import`
 - `source-evidence-dataset-development`
+- `dataset-rls-maintenance`
+- `dataset-fusion` (delegates strictly read-only analysis to `foundry/reports/_fusion_lib` via `foundry/reports/run.sh` and all mutations to public `tiangong-lca` CLI commands)
+- `full-context-localization` (orchestrates authorized post-import multi-table batch localization while delegating single-dataset local `translations extract`/`apply` mechanics to `tidas-bilingual-transcreation`)
+
+All workflow skills enforce the repository's three client-agnostic execution governance guardrails: pre-verify planned CLI verbs/flags via `<cmd> --help --json`, pause for explicit human confirmation at plan-designated decision points even during long-running autonomous runs unless waived, and stop-and-report rather than silently falling back from approved CLI/RLS writes to direct SQL or internal CLI modules.
 
 ## Non-Owner Boundaries
 

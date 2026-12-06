@@ -8,11 +8,13 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 
 const remoteSkillFiles = [
   'current-account-dataset-review/SKILL.md',
+  'dataset-fusion/SKILL.md',
   'dataset-rls-maintenance/SKILL.md',
   'embedding-ft/SKILL.md',
   'external-dataset-curated-import/SKILL.md',
   'flow-governance-review/SKILL.md',
   'flow-hybrid-search/SKILL.md',
+  'full-context-localization/SKILL.md',
   'lca-publish-executor/SKILL.md',
   'lifecycleinventory-review/SKILL.md',
   'lifecyclemodel-hybrid-search/SKILL.md',
@@ -26,12 +28,14 @@ const remoteSkillFiles = [
 
 const activeRemoteDocs = [
   ...remoteSkillFiles,
+  'dataset-fusion/references/fusion-checklist.md',
   'embedding-ft/references/env.md',
   'embedding-ft/references/testing.md',
   'flow-governance-review/references/env.md',
   'flow-hybrid-search/references/env.md',
   'flow-hybrid-search/references/request-response.md',
   'flow-hybrid-search/references/testing.md',
+  'full-context-localization/references/localization-gates.md',
   'lifecyclemodel-hybrid-search/references/env.md',
   'lifecyclemodel-hybrid-search/references/request-response.md',
   'lifecyclemodel-hybrid-search/references/testing.md',
@@ -65,8 +69,10 @@ test('active remote skill instructions contain no password-equivalent invocation
 test('headless and multi-account boundaries stay explicit', () => {
   for (const relativePath of [
     'current-account-dataset-review/SKILL.md',
+    'dataset-fusion/SKILL.md',
     'dataset-rls-maintenance/SKILL.md',
     'flow-governance-review/SKILL.md',
+    'full-context-localization/SKILL.md',
     'tiangong-lca-remote-ops/SKILL.md',
   ]) {
     const text = read(relativePath);
