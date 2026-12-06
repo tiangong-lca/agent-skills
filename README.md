@@ -20,9 +20,9 @@ checkPaths:
   - scripts/validate-skills.mjs
   - "*/SKILL.md"
   - "*/scripts/**"
-lastReviewedAt: 2026-11-12
-lastReviewedCommit: "bb8edfb632333cc22a96894a16c85a2296e39408"
-lastReviewedNote: "Default ordinary Skills to public tiangong-lca on PATH; retain explicit controlled runtimes, source development and managed task semantics."
+lastReviewedAt: 2026-12-06
+lastReviewedCommit: "985278ef274c44283d2751d1c45a89cd7259c2e2"
+lastReviewedNote: "Documented dataset-fusion and full-context-localization specialized workflows alongside existing PATH CLI, OAuth, and Foundry contracts (#178)."
 ---
 
 # Tiangong LCA Skills
@@ -125,6 +125,8 @@ The existing skills retain their independent uses:
 - `$external-dataset-curated-import`: BAFU, USLCI, and other structured LCA package imports through CLI conversion, canonical validation, evidence-led review and separate authorized create/save/review.
 - `$source-evidence-dataset-development`: evidence-driven data creation or update from PDFs, Word files, URLs, APIs, reports, database references, or scientific literature.
 - `$dataset-rls-maintenance`: current-user RLS-scoped cleanup, delete/retire, reference repair, and redo planning for previously imported rows; orchestrates CLI maintenance plans and readback verification without private database access.
+- `$dataset-fusion`: end-to-end fusion quality assessment (`D1`–`D9`), isolated openLCA IPC benchmarking, offline pre-write admission and simulation, OAuth-safe progressive CLI writes/deletions, and 120-row bit-exact readback; delegates read-only analysis to Foundry helpers (`foundry/reports/_fusion_lib` via `foundry/reports/run.sh`) and all mutations to public CLI commands.
+- `$full-context-localization`: authorized post-import multi-table batch localization with glossary/geography locking, ISIC family clustering, full-record context assembly, resumable SQLite checkpoints, non-target-language byte-exact immutability, dual-schema/hygiene gates, independent cross-model semantic QA, and external-model processing registration; delegates single-dataset local extract/apply mechanics to `$tidas-bilingual-transcreation`.
 
 ## Call the CLI directly
 

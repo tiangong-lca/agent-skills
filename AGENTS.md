@@ -43,9 +43,9 @@ checkPaths:
   - scripts/docpact
   - scripts/docpact-gate.sh
   - scripts/install-git-hooks.sh
-lastReviewedAt: 2026-11-28
-lastReviewedCommit: d8a6c616646d5b91e58fd68bc36d5a11b65afd5a
-lastReviewedNote: "Skills #159 reviewed CLI-managed Foundry dispatch, caller CWD, scoped source/license admission and protocol-detected input preparation. Skills #160 reviewed pnpm/setup 3.1.2 and both validation/diagnostic invocations. Fixed Node24.19.0/pnpm11.24.0, pinned CLI qualification, public-install tests, four-platform gates, caches, original attempts and owner-controlled write authorization are preserved."
+lastReviewedAt: 2026-12-06
+lastReviewedCommit: 985278ef274c44283d2751d1c45a89cd7259c2e2
+lastReviewedNote: "Skills #178 added dataset-fusion and full-context-localization workflow skills with clear boundary against tidas-bilingual-transcreation and client-agnostic execution governance guardrails (CLI --help --json pre-verification, plan decision-point confirmation, and write-channel deviation stop-and-report). Fixed Node24.19.0/pnpm11.24.0, pinned CLI qualification, public-install tests, four-platform gates, caches, original attempts and owner-controlled write authorization are preserved."
 related:
   - .docpact/config.yaml
   - docs/agents/repo-architecture.md
@@ -114,7 +114,7 @@ Route those tasks to:
 - The independently installable Study and three hybrid-search packages carry byte-identical `scripts/lib/cli-launcher.mjs` bundles inside their own directories. The root `scripts/lib/cli-{launcher,command,installed,development}.mjs` and `scripts/run-cli.mjs` remain the only source authorities; update all bundled files together and retain the isolated copied-package plus byte-equality regression. Do not add authentication or transport logic to those bundles.
 - Headless tokens are orchestrator-injected, short-lived, and absent from argv/prompts/logs/artifacts. Multi-account work uses a distinct private `TIANGONG_LCA_SESSION_FILE` per account/project/client and preserves expected identity evidence.
 - Source-evidence import skills may instruct agents to resolve external research skills with `npx skills`, but this repository should not mirror or pin those external skill packages.
-- `external-dataset-curated-import`, `source-evidence-dataset-development`, and `dataset-rls-maintenance` are top-level workflow skills only; atomic conversion, validation and persistence stay in CLI-owned commands; managed task/queue state and returned actions stay in Foundry.
+- `external-dataset-curated-import`, `source-evidence-dataset-development`, `dataset-rls-maintenance`, `dataset-fusion`, and `full-context-localization` are top-level workflow skills only; atomic conversion, validation, batch application, and persistence stay in CLI-owned commands, read-only fusion analysis libraries stay in Foundry (`foundry/reports/_fusion_lib` / `foundry/reports/run.sh`), and single-dataset extract/apply mechanics stay in `tidas-bilingual-transcreation`.
 - Dataset maintenance under user RLS must use CLI-owned maintenance plans and readback verification. Skills must not add direct Supabase CRUD, service-role paths, or broad delete filters.
 - Repository validation pins Node `24.19.0` / pnpm `11.24.0`. Ordinary Skills call `tiangong-lca` from PATH and depend on public command capabilities. Missing commands return official installation guidance; wrappers never install or retry business requests.
 - Default to `tiangong-lca` on PATH. Optional `--cli-command` or `TIANGONG_LCA_CLI_COMMAND` selects an executable. Explicit installed/source selections remain available for controlled environments; they retain their own qualification checks. Conflicting inherited selections fail. Existing managed tasks keep owner-returned runtime and UNKNOWN recovery actions.
@@ -131,6 +131,14 @@ Route those tasks to:
 `cli-launcher.mjs` defaults to the public PATH command and owns selection, environment propagation and argv dispatch. `cli-installed.mjs` uses only `@tiangong-lca/cli/runtime` and its existing `tiangong-lca.cli-runtime-expectation.v1`; installation provenance/qualification belongs to the environment owner. The expectation file and independently approved digest must come from that owner, never self-approval of `--runtime-info`. Its `cli-package` scope does not attest the transitive dependency graph or grant data permission. The selected public API verifies package/content/platform/Node identity; Skills does not duplicate its file inventory, TIDAS schema or compatibility semantics.
 
 Explicitly locked installed calls never install, build, scan Git or fall back. The existing source-candidate checks and source-mtime preparation are retained unchanged in `cli-development.mjs` and reached only for explicit development selection; ordinary calls without a source/locked installation use the PATH command. New task selection is not old-task migration: resume only owner-returned actions, preserving bound runtime, attempt and UNKNOWN semantics. `scripts/run-cli.mjs --runtime-info` is read-only identity inspection, not another execution ledger or business report.
+
+## Execution Governance Guardrails
+
+All checked-in skills and workflow runs in this public multi-agent repository must enforce these three client-agnostic governance rules:
+
+1. **CLI verb pre-verification**: Inspect `<cmd> --help --json` on the installed `tiangong-lca` binary before writing any CLI subcommand or flag into an execution plan or invoking it. Never assume a verb or flag exists from memory or another branch; if a required capability is missing in the installed CLI, stop and report qualified adoption as incomplete.
+2. **Decision-point human confirmation**: Pause and obtain explicit human confirmation at every plan-designated decision point — including during long-running autonomous runs — unless the human explicitly waives that checkpoint. Automated pre-checks, dry-runs, or pilot readbacks do not substitute for explicit human confirmation.
+3. **Write-channel deviation stop-and-report**: Never silently fall back from an approved CLI/RLS write channel to direct SQL, privileged database roles, raw REST endpoints, or internal CLI modules (`dist/src/*`). Stop immediately, report the blocker with options, and obtain explicit human approval before changing write transport.
 
 ## Hard Boundaries
 

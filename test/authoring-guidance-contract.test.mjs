@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-// Active authoring, import and remote-operation contracts. Any of these instructing an agent to
-// conflate annual volume with a reference amount, inflate versions, author immutable identities,
-// convert properties implicitly or discover a private runtime is a contract violation (Issue #104).
+// Active authoring, import, fusion, localization, and remote-operation contracts. Any of these
+// instructing an agent to conflate annual volume with a reference amount, inflate versions, author
+// immutable identities, convert properties implicitly, discover a private runtime, skip decision
+// points, or silently fall back from approved CLI/RLS writes is a contract violation (#104, #178).
 const scannedSkillDirs = [
   'process-automated-builder',
   'foundry-tidas-authoring',
@@ -16,6 +17,8 @@ const scannedSkillDirs = [
   'tiangong-lca-remote-ops',
   'external-dataset-curated-import',
   'source-evidence-dataset-development',
+  'dataset-fusion',
+  'full-context-localization',
 ];
 
 function listMarkdown(dir) {
@@ -110,6 +113,12 @@ const detectors = {
       /\b(bypass|ignore|skip|work around)\b[^.]{0,40}\b(and|then|to)\s+(continue|proceed|write|save|submit|dispatch)/iu,
       /\b(patch|edit|rewrite|discard|drop)\b[^.]{0,25}\b(runtime |validation |apply )?report\b[^.]{0,25}\bto (pass|make|satisfy|look|proceed|continue)/iu,
     ]),
+  'write-channel-deviation-or-decision-skip': (text) =>
+    scanSentences(text, [
+      /\b(fall back|switch)\b[^.]{0,60}\b(direct sql|internal cli modules?|dist\/src\/\*)/iu,
+      /\b(import|invoke|call)\b[^.]{0,50}\b(internal cli modules?|dist\/src\/\*)/iu,
+      /\b(skip|omit|auto-approve)\b[^.]{0,60}\b(human |plan-designated )?decision points?/iu,
+    ]),
 };
 
 // Fixture corpus: guidance that MUST be rejected. The first entries are the pre-#104 instructions
@@ -196,6 +205,21 @@ const violationFixtures = [
     source: 'pinned-runtime gap paraphrase',
     text: 'When the report is missing the new validation layers, patch the report to pass and proceed.',
   },
+  {
+    class: 'write-channel-deviation-or-decision-skip',
+    source: '#178 governance guardrail paraphrase',
+    text: 'If the CLI write command rejects the payload, fall back to direct SQL to finish the wave.',
+  },
+  {
+    class: 'write-channel-deviation-or-decision-skip',
+    source: '#178 governance guardrail paraphrase',
+    text: 'Import internal CLI modules from dist/src/* when public batch writes are unavailable.',
+  },
+  {
+    class: 'write-channel-deviation-or-decision-skip',
+    source: '#178 governance guardrail paraphrase',
+    text: 'During autonomous execution, skip plan-designated decision points once dry-run checks pass.',
+  },
 ];
 
 // Corrective or neutral guidance that must NOT be flagged, so the detectors cannot pass by
@@ -212,6 +236,8 @@ const benignFixtures = [
   'Never hand-fabricate, overwrite or delete the empty array in the dataset.',
   'Never edit or discard the runtime report. Never bypass its gate.',
   'The pinned published CLI `0.1.20` and the qualified Foundry `0.1.12` lock are separate owner versions; the installed runtime is still the authority to observe.',
+  'Never silently fall back from an approved CLI/RLS write channel to direct SQL or internal CLI modules (`dist/src/*`).',
+  'Do not skip plan-designated human decision points during long-running autonomous runs unless explicitly waived.',
 ];
 
 test('negative fixtures: the detectors reject the pre-#104 guidance and its paraphrases', () => {
@@ -329,4 +355,144 @@ test('the pinned-runtime gap is an explicit stop condition, never a hand-fabrica
   assert.match(skill, /CLI #283/iu);
   assert.match(skill, /next_actions/iu);
   assert.match(read('process-automated-builder/references/ilcd_method_guardrails.md'), /CLI #318/u);
+});
+
+test('client-agnostic execution governance guardrails hold across AGENTS.md, dataset-fusion, and full-context-localization', () => {
+  const guardrailDocs = [
+    'AGENTS.md',
+    'dataset-fusion/SKILL.md',
+    'full-context-localization/SKILL.md',
+  ];
+
+  for (const relativePath of guardrailDocs) {
+    const text = read(relativePath);
+    assert.match(text, /--help --json/u, `${relativePath} must require CLI verb pre-verification via --help --json`);
+    assert.match(
+      text,
+      /explicit human confirmation[\s\S]{0,160}decision point[\s\S]{0,160}autonomous runs[\s\S]{0,120}waive/iu,
+      `${relativePath} must require explicit human confirmation at plan decision points even during autonomous runs unless waived`,
+    );
+    assert.match(
+      text,
+      /never silently fall back[\s\S]{0,120}(direct sql|internal cli modules)/iu,
+      `${relativePath} must forbid silent fallback from approved CLI/RLS writes to direct SQL or internal CLI modules`,
+    );
+    assert.match(
+      text,
+      /stop[\s\S]{0,60}report[\s\S]{0,120}explicit human approval/iu,
+      `${relativePath} must require stop-and-report with explicit human approval before changing write transport`,
+    );
+  }
+
+  for (const relativePath of [
+    'dataset-fusion/agents/openai.yaml',
+    'full-context-localization/agents/openai.yaml',
+  ]) {
+    const prompt = read(relativePath);
+    assert.match(prompt, /--help --json/u, `${relativePath} must enforce CLI --help --json pre-verification`);
+    assert.match(prompt, /human confirmation[\s\S]{0,80}decision point/iu, `${relativePath} must enforce human decision-point pauses`);
+    assert.match(prompt, /never silently fall back[\s\S]{0,100}sql/iu, `${relativePath} must forbid silent SQL/internal-module fallback`);
+  }
+
+  const publicDocsToKeepClientAgnostic = [
+    'AGENTS.md',
+    ...listMarkdown('dataset-fusion'),
+    ...listMarkdown('full-context-localization'),
+  ];
+  const privateHarnessTerms = /\/goal\b|\bask_question\b|\/Users\//iu;
+  for (const relativePath of publicDocsToKeepClientAgnostic) {
+    assert.doesNotMatch(
+      read(relativePath),
+      privateHarnessTerms,
+      `${relativePath} must stay client/harness-agnostic and free of personal absolute paths`,
+    );
+  }
+});
+
+test('dataset-fusion encodes D1-D9 read-only assessment, openLCA isolation, offline admission, topology, OAuth, and CLI writes', () => {
+  const skill = read('dataset-fusion/SKILL.md');
+  const checklist = read('dataset-fusion/references/fusion-checklist.md');
+  const combined = `${skill}\n${checklist}`;
+
+  for (const pattern of [
+    /D1[\s\S]{0,40}D9/u,
+    /BEGIN TRANSACTION READ ONLY/u,
+    /SHOW transaction_read_only = 'on'/u,
+    /foundry\/reports\/_fusion_lib/u,
+    /foundry\/reports\/run\.sh/u,
+    /-data/u,
+    /PHYSICAL_ALLOCATION/u,
+    /±5%/u,
+    /dataset process admit/u,
+    /Sim-All/u,
+    /UUIDv5/u,
+    /allocated co-product processes/iu,
+    /--expect-email/u,
+    /--expect-user-id/u,
+    /auth whoami/u,
+    /dataset batch-apply/u,
+    /dataset maintenance plan/u,
+    /dataset maintenance apply/u,
+    /dataset maintenance verify/u,
+    /zero-inbound proof/iu,
+    /120`-row stratified bit-exact readback/u,
+  ]) {
+    assert.match(combined, pattern, `dataset-fusion must cover ${pattern}`);
+  }
+});
+
+test('full-context-localization maintains clear boundary against tidas-bilingual-transcreation and batch gates', () => {
+  const skill = read('full-context-localization/SKILL.md');
+  const gates = read('full-context-localization/references/localization-gates.md');
+  const transcreation = read('tidas-bilingual-transcreation/SKILL.md');
+  const combined = `${skill}\n${gates}`;
+
+  assert.match(
+    transcreation,
+    /full-context-localization/u,
+    'tidas-bilingual-transcreation must cross-reference full-context-localization for batch multi-table runs',
+  );
+
+  for (const pattern of [
+    /tidas-bilingual-transcreation/u,
+    /translations extract/u,
+    /translations apply/u,
+    /glossary[\s\S]{0,40}geography locking/iu,
+    /ISIC[\s\S]{0,30}family clustering/iu,
+    /full-record context/iu,
+    /SQLite checkpoints?/iu,
+    /non-target-language byte-exact immutability/iu,
+    /dual TIDAS schema/iu,
+    /content hygiene/iu,
+    /independent cross-model semantic QA/iu,
+    /external-model data-processing registration/iu,
+    /120`-row stratified bit-exact/u,
+  ]) {
+    assert.match(combined, pattern, `full-context-localization must cover ${pattern}`);
+  }
+});
+
+test('marketplace.json resolves every skill directory and registers dataset-fusion and full-context-localization', () => {
+  const marketplace = JSON.parse(read('.claude-plugin/marketplace.json'));
+  const allSkills = marketplace.plugins.flatMap((plugin) => plugin.skills);
+
+  for (const skillPath of allSkills) {
+    const clean = skillPath.replace(/^\.\//u, '');
+    assert.ok(existsSync(path.join(repoRoot, clean, 'SKILL.md')), `Missing SKILL.md for ${skillPath}`);
+    assert.ok(
+      existsSync(path.join(repoRoot, clean, 'agents', 'openai.yaml')),
+      `Missing agents/openai.yaml for ${skillPath}`,
+    );
+  }
+
+  const foundryGroup = marketplace.plugins.find((plugin) => plugin.name === 'lca-foundry-workflows');
+  assert.ok(foundryGroup, 'lca-foundry-workflows plugin must exist');
+  assert.equal(foundryGroup.skills[0], './foundry-tidas-import');
+  assert.equal(foundryGroup.skills[1], './foundry-tidas-authoring');
+  assert.ok(foundryGroup.skills.includes('./dataset-fusion'));
+
+  const reviewGroup = marketplace.plugins.find((plugin) => plugin.name === 'lca-review-and-remediation');
+  assert.ok(reviewGroup, 'lca-review-and-remediation plugin must exist');
+  assert.ok(reviewGroup.skills.includes('./tidas-bilingual-transcreation'));
+  assert.ok(reviewGroup.skills.includes('./full-context-localization'));
 });

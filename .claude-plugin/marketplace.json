@@ -22,13 +22,14 @@
         },
         {
             "name": "lca-review-and-remediation",
-            "description": "Lifecycle inventory review plus local flow governance, remediation planning, and validation workflows with deterministic handoff artifacts.",
+            "description": "Lifecycle inventory review, local flow governance, remediation planning, single-dataset bilingual transcreation, and authorized multi-table full-context batch localization with deterministic handoff artifacts.",
             "source": "./",
             "strict": false,
             "skills": [
                 "./lifecycleinventory-review",
                 "./flow-governance-review",
-                "./tidas-bilingual-transcreation"
+                "./tidas-bilingual-transcreation",
+                "./full-context-localization"
             ]
         },
         {
@@ -51,7 +52,7 @@
         },
         {
             "name": "lca-foundry-workflows",
-            "description": "TianGong Foundry entry for package imports and source-evidence development, with on-demand semantic authoring and retained specialized import and RLS maintenance workflows.",
+            "description": "TianGong Foundry entry for package imports and source-evidence development, with on-demand semantic authoring and retained specialized import, fusion, and RLS maintenance workflows.",
             "source": "./",
             "strict": false,
             "skills": [
@@ -59,7 +60,8 @@
                 "./foundry-tidas-authoring",
                 "./external-dataset-curated-import",
                 "./source-evidence-dataset-development",
-                "./dataset-rls-maintenance"
+                "./dataset-rls-maintenance",
+                "./dataset-fusion"
             ]
         },
         {

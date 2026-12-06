@@ -50,6 +50,8 @@ const defaultSkillNames = [
   "external-dataset-curated-import",
   "source-evidence-dataset-development",
   "dataset-rls-maintenance",
+  "dataset-fusion",
+  "full-context-localization",
   "foundry-tidas-authoring",
   "foundry-tidas-import",
 ];

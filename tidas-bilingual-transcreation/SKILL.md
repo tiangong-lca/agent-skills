@@ -5,7 +5,7 @@ description: Produce evidence-supported translations for explicitly selected loc
 
 # Bilingual content processing
 
-Run only when post-import language completion is requested. Source-language data can be import-ready without this step. Use the configured launcher and read `dataset <type> translations extract --help --json` and `translations apply --help --json`.
+Run only when post-import language completion is requested. Source-language data can be import-ready without this step. For authorized post-import batch localization across multi-table owner-draft datasets, orchestrate the workflow with `full-context-localization` and delegate single-dataset extract/apply mechanics here. Use the configured launcher and read `dataset <type> translations extract --help --json` and `translations apply --help --json`.
 
 Extraction input contains canonical `content`, `sourceLanguage` and `targetLanguage`; save its result with `--output`. Review the returned fields in context. Applying translations uses the exact extracted `sourceDigest`, original source text, field paths and explicit translated text/basis, as specified by the native help. Do not reproduce the old rows-file/trans-units JSONL protocol or manufacture extraction evidence.
 
