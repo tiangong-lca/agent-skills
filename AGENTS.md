@@ -43,9 +43,9 @@ checkPaths:
   - scripts/docpact
   - scripts/docpact-gate.sh
   - scripts/install-git-hooks.sh
-lastReviewedAt: 2026-12-06
-lastReviewedCommit: 985278ef274c44283d2751d1c45a89cd7259c2e2
-lastReviewedNote: "Skills #178 added dataset-fusion and full-context-localization workflow skills with clear boundary against tidas-bilingual-transcreation and client-agnostic execution governance guardrails (CLI --help --json pre-verification, plan decision-point confirmation, and write-channel deviation stop-and-report). Fixed Node24.19.0/pnpm11.24.0, pinned CLI qualification, public-install tests, four-platform gates, caches, original attempts and owner-controlled write authorization are preserved."
+lastReviewedAt: 2026-12-07
+lastReviewedCommit: 951d8274dfa38b288f15cda5210c4a1e9e6fd22d
+lastReviewedNote: "Skills #165 reviewed inherited stdin/stdout/stderr, native child status, explicit capture and the four standalone copies, preserving Skills #178 workflow skills, client-agnostic guardrails, fixed Node24.19.0/pnpm11.24.0, pinned CLI qualification, public-install tests, four-platform gates, caches, original attempts and owner-controlled write authorization."
 related:
   - .docpact/config.yaml
   - docs/agents/repo-architecture.md
@@ -121,7 +121,7 @@ Route those tasks to:
 - A local checkout matching pinned CLI 0.1.24 retains the existing `--cli-dir` selection and package/engine/lock/source-manifest checks. Selecting another literal package version also requires both `--cli-candidate-file` and `--cli-candidate-sha256`, supplied from independently reviewed caller evidence. The paired environment variables are `TIANGONG_LCA_CLI_CANDIDATE_FILE` and `TIANGONG_LCA_CLI_CANDIDATE_SHA256`; pass them with the selected directory through the same wrapper invocation. Removing a selected source clears its candidate evidence; there is no published fallback.
 - Candidate inspection requires the approved canonical source commit/version, a clean checkout, the fixed toolchain, the actual 18 pinned TIDAS schema contents, and already prepared `dist`/`node_modules` trees. It does not install, build, grant execution/data permission, or automatically qualify its own output. Review the inventory against the assignment and verified frozen-install/build evidence before independently binding its exact file-byte SHA-256.
 - Candidate preflight rejects missing or changed source, package, lock, manifest, dependency or build evidence before preparation. It never repairs that failure. After successful preflight, the existing source-mtime preparation path remains: install with `pnpm install --frozen-lockfile` before `pnpm run build` when needed, then recheck every candidate identity before dispatch. There is no public no-install mode; internal `prepareLocalCli: false` does not bypass qualification. Recovery preserves a failed/UNKNOWN original task and qualifies a newly prepared isolated checkout, without version spoofing, editing an old qualification or silently falling back to published CLI.
-- CLI child processes use authoritative argv arrays with `shell: false` and preserve child exit/stdout/stderr.
+- CLI child processes use authoritative argv arrays with `shell: false`. Ordinary execution inherits stdin, stdout and stderr and returns the child exit status. Explicit capture returns the buffered UTF-8 streams and status.
 - The canonical local validation command is `pnpm validate` after `pnpm install --frozen-lockfile`.
 - You may pass one or more skill paths to validate only the touched skills
 - For documentation-governance changes, run `scripts/docpact validate-config --root . --strict` and `scripts/docpact lint --root . --base origin/main --head HEAD --mode enforce`

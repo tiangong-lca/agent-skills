@@ -36,9 +36,9 @@ checkPaths:
   - scripts/docpact
   - scripts/docpact-gate.sh
   - scripts/install-git-hooks.sh
-lastReviewedAt: 2026-12-06
-lastReviewedCommit: 985278ef274c44283d2751d1c45a89cd7259c2e2
-lastReviewedNote: "Skills #178 expanded default validation to 26 skill directories (adding dataset-fusion and full-context-localization) and added client-agnostic governance guardrail and OAuth contract coverage. Fixed Node24.19.0/pnpm11.24.0, pinned CLI qualification, public-install tests, four-platform gates, caches, original attempts and owner-controlled write authorization are preserved."
+lastReviewedAt: 2026-12-07
+lastReviewedCommit: 951d8274dfa38b288f15cda5210c4a1e9e6fd22d
+lastReviewedNote: "Skills #165 reviewed inherited stdin/stdout/stderr, native child status, explicit capture, the four standalone copies, and test/cli-stdio.test.mjs, preserving Skills #178 26-skill validation, client-agnostic guardrails, fixed Node24.19.0/pnpm11.24.0, pinned CLI qualification, public-install tests, four-platform gates, caches, original attempts and owner-controlled write authorization."
 related:
   - AGENTS.md
   - .docpact/config.yaml
@@ -177,6 +177,8 @@ For the V6 Study method extension, copied-wrapper checks preserve explicit evide
 ## Ordinary command regression
 
 Default consumers call `tiangong-lca` without runtime expectation variables. Test PATH discovery in copied packages, explicit executable override, nested propagation, paths/spaces/Unicode and shell metacharacters as unchanged argv, ordinary CLI replacement without requalification, missing commands and nonzero/UNKNOWN preservation with one dispatch. Windows CI must execute npm/pnpm-style Node shims and preserve arguments without cmd.exe interpolation. Retain opt-in installed identity and explicit source tests; they are separate contracts.
+
+Run `node --test test/cli-stdio.test.mjs` to verify exact stdout and stderr bytes beyond the default capture limit, stdin and native exit status through the shared entry and four standalone copies. The same regression checks explicit capture, caller-supplied input and writers, and the POSIX signal diagnostic.
 
 Study instruction evaluation uses [representative prompts](../../test/fixtures/study/behavior-cases.md) for conversation-language selection/switching, product-specific material requests with purpose/source, unavailable-record alternatives, batch feedback, evidence-led progression, direct CLI discovery and upgrade advice, foreground/background iteration, explicit ordinary proxy Processes, signed supply/treatment and same-sign rejection without altering evidence, sparse characterization, precise input-error recovery and report correction. Keep instruction review, actual Agent traces and numerical verification separate. The shipped `lca-study/assets/proxy-example/request.json` supplies an offline calculation projection with an independently derived inventory of 14 kg fossil CO₂ per kg product (42 at demand 3), including a differently normalized aggregate background and an ordinary conversion's direct burden. Verify it through public prepare/calculate/result commands with a qualified method cache; no synthetic result establishes a real substitution's applicability.
 

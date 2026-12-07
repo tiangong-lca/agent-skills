@@ -36,9 +36,9 @@ checkPaths:
   - scripts/sync-tidas-public-rules.mjs
   - package.json
   - pnpm-lock.yaml
-lastReviewedAt: 2026-12-06
-lastReviewedCommit: 985278ef274c44283d2751d1c45a89cd7259c2e2
-lastReviewedNote: "Skills #178 added dataset-fusion and full-context-localization workflow skills with explicit boundary vs tidas-bilingual-transcreation and client-agnostic execution governance guardrails (CLI --help --json pre-verification, decision-point confirmation, and write-channel stop-and-report). Fixed Node24.19.0/pnpm11.24.0, pinned CLI qualification, public-install tests, four-platform gates, caches, original attempts and owner-controlled write authorization are preserved."
+lastReviewedAt: 2026-12-07
+lastReviewedCommit: 951d8274dfa38b288f15cda5210c4a1e9e6fd22d
+lastReviewedNote: "Skills #165 reviewed inherited stdin/stdout/stderr, native child status, explicit capture and the four standalone copies, preserving Skills #178 workflow skills, client-agnostic guardrails, fixed Node24.19.0/pnpm11.24.0, pinned CLI qualification, public-install tests, four-platform gates, caches, original attempts and owner-controlled write authorization."
 related:
   - AGENTS.md
   - .docpact/config.yaml
@@ -89,7 +89,7 @@ If a Foundry/source-evidence workflow needs an external Tiangong KB research ski
 
 Current-account dataset review is owned here only as a skill package and wrapper contract. Its durable runtime behavior belongs in public `tiangong-lca` CLI commands such as typed dataset validation, explicit patch, distinct create/save, and Model graph export.
 
-The shared launcher defaults to `tiangong-lca` from PATH. Skills rely on public commands and help, with installation and compatibility handled by the CLI environment. `cli-command.mjs` provides shell-free command dispatch; on Windows it resolves the Node target of npm/pnpm command shims so user arguments are never shell text. No download, build, business retry or version/hash gate occurs on this path. Optional `--cli-command` or `TIANGONG_LCA_CLI_COMMAND` selects another executable or public JavaScript entry.
+The shared launcher defaults to `tiangong-lca` from PATH. Skills rely on public commands and help, with installation and compatibility handled by the CLI environment. `cli-command.mjs` provides shell-free command dispatch; on Windows it resolves the Node target of npm/pnpm command shims so user arguments are never shell text. No download, build, business retry or version/hash gate occurs on this path. Optional `--cli-command` or `TIANGONG_LCA_CLI_COMMAND` selects another executable or public JavaScript entry. Ordinary dispatch inherits the caller’s standard streams so child bytes reach their destinations directly. Explicit capture and caller-supplied output writers retain their buffered string contract.
 
 ### Explicit runtime selection
 
