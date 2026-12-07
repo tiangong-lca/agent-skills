@@ -37,8 +37,8 @@ checkPaths:
   - package.json
   - pnpm-lock.yaml
 lastReviewedAt: 2026-12-07
-lastReviewedCommit: 951d8274dfa38b288f15cda5210c4a1e9e6fd22d
-lastReviewedNote: "Skills #165 reviewed inherited stdin/stdout/stderr, native child status, explicit capture and the four standalone copies, preserving Skills #178 workflow skills, client-agnostic guardrails, fixed Node24.19.0/pnpm11.24.0, pinned CLI qualification, public-install tests, four-platform gates, caches, original attempts and owner-controlled write authorization."
+lastReviewedCommit: 627531639d65b23fd2f65b3fcab0207e7cde124c
+lastReviewedNote: "Skills #181 reviewed 64 MiB default maxBuffer on captured CLI streams (preserving #165 inherited stdio), standalone CLI launcher bundles across all 16 CLI-wrapper skills, synchronous local --cli-dir warm-up before concurrent validate-skills workers, single-pass candidate qualification when no build runs, validate-skills.yml push/PR/4-platform path triggers, complete openai.yaml short_description metadata, refreshed flow-governance-review/embedding-ft env docs, validator/wrapper regression tests, and dead-code removal."
 related:
   - AGENTS.md
   - .docpact/config.yaml
@@ -89,7 +89,7 @@ If a Foundry/source-evidence workflow needs an external Tiangong KB research ski
 
 Current-account dataset review is owned here only as a skill package and wrapper contract. Its durable runtime behavior belongs in public `tiangong-lca` CLI commands such as typed dataset validation, explicit patch, distinct create/save, and Model graph export.
 
-The shared launcher defaults to `tiangong-lca` from PATH. Skills rely on public commands and help, with installation and compatibility handled by the CLI environment. `cli-command.mjs` provides shell-free command dispatch; on Windows it resolves the Node target of npm/pnpm command shims so user arguments are never shell text. No download, build, business retry or version/hash gate occurs on this path. Optional `--cli-command` or `TIANGONG_LCA_CLI_COMMAND` selects another executable or public JavaScript entry. Ordinary dispatch inherits the caller’s standard streams so child bytes reach their destinations directly. Explicit capture and caller-supplied output writers retain their buffered string contract.
+The shared launcher defaults to `tiangong-lca` from PATH. Skills rely on public commands and help, with installation and compatibility handled by the CLI environment. `cli-command.mjs` provides shell-free command dispatch; on Windows it resolves the Node target of npm/pnpm command shims so user arguments are never shell text. No download, build, business retry or version/hash gate occurs on this path. Optional `--cli-command` or `TIANGONG_LCA_CLI_COMMAND` selects another executable or public JavaScript entry. Ordinary dispatch inherits the caller’s standard streams so child bytes reach their destinations directly. Explicit capture and caller-supplied output writers default `maxBuffer` to 64 MiB (honoring explicit `spawnOptions.maxBuffer` overrides) and retain their buffered string contract.
 
 ### Explicit runtime selection
 
@@ -97,7 +97,7 @@ Controlled environments may opt into the existing `--cli-installation` / `TIANGO
 
 `--cli-dir` / `TIANGONG_LCA_CLI_DIR` selects source development. Explicit command/installed/source selectors override inherited selection; contradictory inherited modes fail. Nested wrappers propagate the selected mode. `--runtime-info` remains optional observation, never a prerequisite or approval mechanism. Managed tasks continue using owner-returned commands; changing a default cannot replay UNKNOWN operations.
 
-The copied Study and three hybrid packages carry byte-identical launcher, command, installed and development modules plus the direct entry. CI still qualifies exact source `955642482771a270fd49a199d1d7c86fcccc9ce2` after frozen build, independently of ordinary consumer execution.
+All 16 CLI-wrapper skill packages carry byte-identical launcher, command, installed and development modules plus the direct `scripts/run-cli.mjs` entry, so individual copied skills execute without importing repository-root `scripts/`. CI still qualifies exact source `955642482771a270fd49a199d1d7c86fcccc9ce2` after frozen build, independently of ordinary consumer execution.
 
 ### Explicit local candidate boundary
 
@@ -111,7 +111,7 @@ The inventory schema is `tiangong-lca.skills-local-cli-candidate.v1`:
 
 `scripts/inspect-local-cli.mjs --cli-dir <checkout> --expected-commit <approved-sha> --expected-version <approved-version> --out <new-file>` checks the exact toolchain, canonical origin and package repository, a clean checkout and all tracked source contents, the actual 18 pinned TIDAS schema hashes, package/lock/source-manifest bytes and complete `dist`/`node_modules` trees. It requires existing `dist/src/main.js`, `node_modules/.modules.yaml` and `node_modules/.pnpm/lock.yaml`; it performs no install or build and refuses to overwrite the output file. The caller supplies expected source/version from the authorized assignment, reviews the observation against verified frozen-install/build evidence and independently binds its exact file-byte digest. The inspector's printed digest is not self-approval.
 
-Candidate selection first binds the reviewed file to the external SHA-256, then compares every recorded source, package, asset, dependency and build identity with the selected checkout. Missing or changed evidence is rejected before automatic preparation, without repair. After successful preflight, the existing source-mtime path may run `pnpm install --frozen-lockfile` then `pnpm run build`; every identity is checked again before dispatch and any drift blocks execution. No public no-install option exists, and internal `prepareLocalCli: false` skips preparation only, not qualification.
+Candidate selection first binds the reviewed file to the external SHA-256, then compares every recorded source, package, asset, dependency and build identity with the selected checkout. Missing or changed evidence is rejected before automatic preparation, without repair. After successful preflight, the existing source-mtime path may run `pnpm install --frozen-lockfile` then `pnpm run build`; when preparation actually runs, every identity is checked again before dispatch and any drift blocks execution (when no rebuild runs, the already-verified checkout is not redundantly re-hashed). No public no-install option exists, and internal `prepareLocalCli: false` skips preparation only, not qualification.
 
 Recovery preserves the original failed/UNKNOWN task and its evidence. Prepare a new writable isolated checkout, observe it, review it and bind a new inventory digest. Never spoof a version, modify an old qualification to match changed artifacts, or retry with another runtime implicitly. Candidate selection grants no data or execution authority. It leaves Foundry 0.1.15 bootstrap/provenance, installed skills/runtimes, task/attempt state ownership and single-writer data permissions independent.
 

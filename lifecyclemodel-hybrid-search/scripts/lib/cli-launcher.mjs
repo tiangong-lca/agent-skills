@@ -5,6 +5,7 @@ import {
   buildTiangongInvocation as buildDevelopmentInvocation,
   executeTiangongCommand as executeDevelopmentCommand,
   withCliRuntimeEnv as developmentRuntimeEnv,
+  defaultMaxBuffer,
   missingCliMessage,
   runWithForwardedStdio,
 } from './cli-development.mjs';
@@ -14,9 +15,8 @@ import { commandInvocation } from './cli-command.mjs';
 // Retain the explicit source-development contract.
 export {
   expectedNodeVersion, expectedPnpmVersion, expectedTidasSpecSource,
-  localCliCandidateSchema,
+  defaultMaxBuffer, localCliCandidateSchema,
   assertSupportedToolchain, assertTidasSpecSourceManifest, inspectLocalCliCandidate,
-  renderShellCommand,
 } from './cli-development.mjs';
 
 const installedFlags = new Map([
@@ -113,7 +113,9 @@ function invokeTiangongCommand(args, options, stdio) {
   if (options.cliDir && !options.cliInstallation) return executeDevelopmentCommand(args, options, stdio);
   const invocation = buildTiangongInvocation(args, options);
   const result = (options.spawnImpl ?? spawnSync)(invocation.command, invocation.args, {
-    ...options.spawnOptions, stdio, encoding: 'utf8', shell: false,
+    ...options.spawnOptions,
+    maxBuffer: options.spawnOptions?.maxBuffer ?? defaultMaxBuffer,
+    stdio, encoding: 'utf8', shell: false,
   });
   if (result.error) {
     if (result.error.code === 'ENOENT') throw new Error(`${missingCliMessage} Selected command: ${invocation.command}`);

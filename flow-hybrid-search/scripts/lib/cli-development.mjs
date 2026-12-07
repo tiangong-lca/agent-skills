@@ -6,6 +6,7 @@ import process from 'node:process';
 
 export const expectedNodeVersion = '24.19.0';
 export const expectedPnpmVersion = '11.24.0';
+export const defaultMaxBuffer = 64 * 1024 * 1024;
 export const missingCliMessage = 'tiangong-lca was not found. Install the CLI using https://github.com/tiangong-lca/cli#readme and make it available on PATH, or pass --cli-command /absolute/path/to/tiangong-lca. Then check tiangong-lca --help. No installation or retry was attempted.';
 
 const expectedCliPackageName = '@tiangong-lca/cli';
@@ -105,7 +106,7 @@ function candidateGit(cliDir, args, options) {
   const env = Object.fromEntries(Object.entries(options.spawnOptions?.env ?? process.env)
     .filter(([key]) => !/^GIT_/iu.test(key)));
   const result = (options.sourceSpawnImpl ?? spawnSync)('git', ['-C', cliDir, ...args], {
-    env, encoding: 'utf8', shell: false, stdio: 'pipe', maxBuffer: 16 * 1024 * 1024,
+    env, encoding: 'utf8', shell: false, stdio: 'pipe', maxBuffer: options.spawnOptions?.maxBuffer ?? defaultMaxBuffer,
   });
   if (result.error || result.status !== 0) {
     candidateError(`cannot inspect selected source with git ${args[0]}: ${result.error?.message ?? result.stderr?.trim()}`);
@@ -524,6 +525,7 @@ export function assertSupportedToolchain(options = {}) {
 
   const result = spawnImpl(pnpmCommand, ['--version'], {
     env: executionEnv,
+    maxBuffer: options.spawnOptions?.maxBuffer ?? defaultMaxBuffer,
     stdio: 'pipe',
     encoding: 'utf8',
     shell: false,
@@ -552,6 +554,7 @@ function runLocalPreparationStep(invocation, args, label, options) {
   const result = spawnImpl(resolvePnpmCommand(options.platform), args, {
     cwd: invocation.cliDir,
     env: options.spawnOptions?.env ?? process.env,
+    maxBuffer: options.spawnOptions?.maxBuffer ?? defaultMaxBuffer,
     stdio: 'pipe',
     encoding: 'utf8',
     shell: false,
@@ -569,10 +572,10 @@ function runLocalPreparationStep(invocation, args, label, options) {
 
 function ensureLocalCliBuild(invocation, options) {
   if (invocation.mode !== 'local' || options.prepareLocalCli === false) {
-    return;
+    return false;
   }
   if (!localCliNeedsBuild(invocation, options)) {
-    return;
+    return false;
   }
 
   runLocalPreparationStep(
@@ -582,19 +585,21 @@ function ensureLocalCliBuild(invocation, options) {
     options,
   );
   runLocalPreparationStep(invocation, ['run', 'build'], 'build', options);
+  return true;
 }
 
 export function executeTiangongCommand(tiangongArgs, options = {}, stdio = 'pipe') {
   const invocation = buildTiangongInvocation(tiangongArgs, options);
   assertSupportedToolchain(options);
-  ensureLocalCliBuild(invocation, options);
-  if (invocation.candidateQualification) {
+  const prepared = ensureLocalCliBuild(invocation, options);
+  if (prepared && invocation.candidateQualification) {
     assertLocalCliCandidate(invocation.cliDir, invocation.candidateQualification, options);
   }
 
   const spawnImpl = options.spawnImpl ?? spawnSync;
   const result = spawnImpl(invocation.command, invocation.args, {
     ...options.spawnOptions,
+    maxBuffer: options.spawnOptions?.maxBuffer ?? defaultMaxBuffer,
     stdio,
     encoding: 'utf8',
     shell: false,
@@ -660,12 +665,4 @@ export function withCliRuntimeEnv(baseEnv, cliDir, options = {}) {
   }
 
   return env;
-}
-
-export function renderShellCommand(command, args) {
-  return [command, ...args]
-    .map((value) =>
-      /^[A-Za-z0-9_./:=+@-]+$/u.test(value) ? value : JSON.stringify(value),
-    )
-    .join(' ');
 }

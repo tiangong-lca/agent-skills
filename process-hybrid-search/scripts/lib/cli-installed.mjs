@@ -31,7 +31,7 @@ export function installedInvocation(args, options) {
       cwd: installation,
       input: bytes, encoding: 'utf8', shell: false, stdio: 'pipe',
       env: options.spawnOptions?.env ?? process.env,
-      maxBuffer: 32 * 1024 * 1024,
+      maxBuffer: options.spawnOptions?.maxBuffer ?? 64 * 1024 * 1024,
     });
   if (inspect.error || inspect.status !== 0) {
     throw new Error(`Installed CLI identity verification failed; no installation, build or fallback was attempted: ${inspect.error?.message ?? inspect.stderr?.trim() ?? inspect.status}`);

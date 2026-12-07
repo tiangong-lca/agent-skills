@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   buildTiangongInvocation,
+  defaultMaxBuffer,
+  executeTiangongCommand,
   expectedNodeVersion,
   expectedPnpmVersion,
   expectedTidasSpecSource,
@@ -613,4 +615,43 @@ test('runTiangongCommand installs from the frozen local lockfile before rebuildi
     '--help',
   ]);
   assert.equal(runCalls[0].shell, false);
+});
+
+test('captured CLI and development invocations default maxBuffer to 64 MiB and honor overrides', () => {
+  assert.equal(defaultMaxBuffer, 64 * 1024 * 1024);
+
+  let commandSpawnOptions;
+  executeTiangongCommand(['dataset', 'process', 'get', '--id', 'example'], {
+    platform: 'linux',
+    spawnImpl: (_command, _args, options) => {
+      commandSpawnOptions = options;
+      return { status: 0, stdout: '', stderr: '' };
+    },
+  });
+  assert.equal(commandSpawnOptions.maxBuffer, 64 * 1024 * 1024);
+  assert.equal(commandSpawnOptions.stdio, 'pipe');
+
+  let overrideSpawnOptions;
+  executeTiangongCommand(['dataset', 'process', 'get', '--id', 'example'], {
+    platform: 'linux',
+    spawnOptions: { maxBuffer: 8 * 1024 * 1024 },
+    spawnImpl: (_command, _args, options) => {
+      overrideSpawnOptions = options;
+      return { status: 0, stdout: '', stderr: '' };
+    },
+  });
+  assert.equal(overrideSpawnOptions.maxBuffer, 8 * 1024 * 1024);
+
+  let devSpawnOptions;
+  executeTiangongCommand(['--help'], {
+    repoRoot: fixturePath('skills'),
+    ...selectedSourceFixture(),
+    ...passingToolchain(),
+    spawnImpl: (_command, _args, options) => {
+      devSpawnOptions = options;
+      return { status: 0, stdout: '', stderr: '' };
+    },
+  });
+  assert.equal(devSpawnOptions.maxBuffer, 64 * 1024 * 1024);
+  assert.equal(devSpawnOptions.stdio, 'pipe');
 });

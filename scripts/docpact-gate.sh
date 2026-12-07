@@ -5,17 +5,8 @@ repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
 docpact_cmd="$repo_root/scripts/docpact"
-current_branch="$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
 head_ref="${DOCPACT_HEAD_REF:-HEAD}"
 base_ref="${DOCPACT_BASE_REF:-origin/main}"
-
-case "$current_branch" in
-  main | master | promote/* | hotfix/* | release/*)
-    if [ -z "${DOCPACT_BASE_REF:-}" ]; then
-      base_ref="origin/main"
-    fi
-    ;;
-esac
 
 while [ "$#" -gt 0 ]; do
   case "$1" in

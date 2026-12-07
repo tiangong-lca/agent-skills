@@ -60,19 +60,6 @@ function sanitizedGitEnv(baseEnv = process.env) {
   );
 }
 
-function runBootstrapGit(cwd, args) {
-  const result = spawnSync('git', args, {
-    cwd,
-    env: sanitizedGitEnv(),
-    encoding: 'utf8',
-    stdio: 'pipe',
-    shell: false,
-  });
-  assert.equal(result.error, undefined);
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  return result;
-}
-
 test('hook-like Git environment cannot redirect fixture operations into the parent index', () => {
   const sandboxRoot = mkdtempSync(path.join(tmpdir(), 'skills-git-env-isolation-'));
   const parentRoot = path.join(sandboxRoot, 'parent');
@@ -84,13 +71,13 @@ test('hook-like Git environment cannot redirect fixture operations into the pare
     mkdirSync(parentRoot, { recursive: true });
     mkdirSync(fixtureRoot, { recursive: true });
     mkdirSync(alternateObjects, { recursive: true });
-    runBootstrapGit(parentRoot, ['init', '--quiet']);
+    runGit(parentRoot, ['init', '--quiet']);
     writeFileSync(path.join(parentRoot, 'README.md'), '# parent original\n', 'utf8');
-    runBootstrapGit(parentRoot, ['add', '--', 'README.md']);
-    const parentTreeBefore = runBootstrapGit(parentRoot, ['write-tree']).stdout.trim();
+    runGit(parentRoot, ['add', '--', 'README.md']);
+    const parentTreeBefore = runGit(parentRoot, ['write-tree']).stdout.trim();
     const parentWorktreeBefore = readFileSync(path.join(parentRoot, 'README.md'), 'utf8');
 
-    runBootstrapGit(fixtureRoot, ['init', '--quiet']);
+    runGit(fixtureRoot, ['init', '--quiet']);
     writeFileSync(path.join(fixtureRoot, 'README.md'), '# isolated fixture\n', 'utf8');
 
     const inheritedGitEnvironment = {
@@ -122,7 +109,7 @@ test('hook-like Git environment cannot redirect fixture operations into the pare
     inheritedValues.clear();
 
     assert.equal(
-      runBootstrapGit(parentRoot, ['write-tree']).stdout.trim(),
+      runGit(parentRoot, ['write-tree']).stdout.trim(),
       parentTreeBefore,
     );
     assert.equal(readFileSync(path.join(parentRoot, 'README.md'), 'utf8'), parentWorktreeBefore);
@@ -216,6 +203,19 @@ test('validation CI installs the exact CLI checkout through frozen pnpm only', (
     workflow,
     /actions\/checkout@v|pnpm\/action-setup|actions\/setup-node|package-lock\.json|\bnpm (?:ci|exec|run)\b/u,
   );
+  const pushSection = workflow.slice(workflow.indexOf('  push:'), workflow.indexOf('  pull_request:'));
+  assert.doesNotMatch(pushSection, /^\s+paths:/mu, 'push to main must not skip code or skill changes via narrow paths');
+  const prSection = workflow.slice(workflow.indexOf('  pull_request:'), workflow.indexOf('  workflow_dispatch:'));
+  for (const requiredPath of [
+    '".claude-plugin/marketplace.json"',
+    '".githooks/**"',
+    '"lifecycleinventory-review/profiles/**"',
+  ]) {
+    assert.ok(prSection.includes(requiredPath), `pull_request.paths must include ${requiredPath}`);
+  }
+  const fastLaneMatch = workflow.match(/case "\$file" in\s*\n\s*([^\n]+)\)/u);
+  assert.ok(fastLaneMatch, 'plan job fast-lane case pattern must exist');
+  assert.doesNotMatch(fastLaneMatch[1], /\.github\/dependabot\.yml|\*\/assets\/\*/u, 'dependabot.yml and skill assets must run the full 4-platform matrix');
 });
 
 test('balanced Windows CI shards partition all repository tests without gaps or overlap', async () => {

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import process from 'node:process';
-import { normalizeCliRuntimeArgs, runTiangongCommand } from '../../scripts/lib/cli-launcher.mjs';
+import { normalizeCliRuntimeArgs, runTiangongCommand } from './lib/cli-launcher.mjs';
 
 // Canonical --input content and current validation flags are forwarded unchanged.
 try {

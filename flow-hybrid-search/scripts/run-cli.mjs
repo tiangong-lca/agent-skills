@@ -7,8 +7,12 @@ try {
   if (!runtime.cliInstallation && !runtime.cliDir && args.length === 1 && ['--help', '-h'].includes(args[0])) {
     console.log(`Usage: node scripts/run-cli.mjs <CLI arguments>\n       node scripts/run-cli.mjs --runtime-info\n\n${renderCliRuntimeHelp()}`);
   } else if (args.length === 1 && args[0] === '--runtime-info') {
-    let invocation = buildTiangongInvocation([], runtime);
-    let observed = invocation.runtime;
+    let invocation;
+    let observed;
+    if (runtime.cliInstallation) {
+      invocation = buildTiangongInvocation([], runtime);
+      observed = invocation.runtime;
+    }
     if (!observed) {
       const result = executeTiangongCommand(['runtime', 'describe', '--json'], runtime);
       if (result.status !== 0) throw new Error(result.stderr || 'CLI runtime description failed');
