@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import process from 'node:process';
-import { normalizeCliRuntimeArgs, runTiangongCommand } from '../../scripts/lib/cli-launcher.mjs';
+import { normalizeCliRuntimeArgs, runTiangongCommand } from './lib/cli-launcher.mjs';
 import { resolveFlowGovernanceCliArgv, flowGovernanceCliCommandEntries } from './lib/cli-command-manifest.mjs';
 try {
   const { args, ...runtime } = normalizeCliRuntimeArgs(process.argv.slice(2));

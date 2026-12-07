@@ -4,23 +4,21 @@ on:
   push:
     branches:
       - main
-    paths:
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - ".github/workflows/validate-skills.yml"
   pull_request:
     paths:
+      - ".claude-plugin/marketplace.json"
+      - ".docpact/config.yaml"
       - ".gitattributes"
+      - ".githooks/**"
       - "foundry-tidas-import/**"
       - "foundry-tidas-authoring/**"
       - "test/foundry-*.test.mjs"
-      - "scripts/lib/**"
-      - "scripts/run-cli.mjs"
-      - "scripts/inspect-local-cli.mjs"
+      - "scripts/**"
       - "lca-study/**"
       - "flow-hybrid-search/**"
       - "process-hybrid-search/**"
       - "lifecyclemodel-resulting-process-builder/**"
+      - "lifecycleinventory-review/profiles/**"
       - "process-automated-builder/**"
       - "flow-governance-review/**"
       - "**/SKILL.md"
@@ -104,7 +102,7 @@ jobs:
             [ -n "$file" ] || continue
             changed_count=$((changed_count + 1))
             case "$file" in
-              AGENTS.md|README.md|README.zh-CN.md|.docpact/config.yaml|docs/agents/*|.claude-plugin/marketplace.json|.github/dependabot.yml|*/SKILL.md|*/agents/openai.yaml|*/references/*|*/assets/*)
+              AGENTS.md|README.md|README.zh-CN.md|.docpact/config.yaml|docs/agents/*|.claude-plugin/marketplace.json|*/SKILL.md|*/agents/openai.yaml|*/references/*)
                 ;;
               *)
                 emit full "runtime-test-or-workflow-path:$file" "$full_matrix"

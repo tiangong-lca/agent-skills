@@ -744,3 +744,33 @@ test('mtime-only preparation preserves the qualified content and dispatches auth
   });
   assert.equal(existsSync(path.join(fixture.cliDir, 'dist', 'src', 'main.js')), true);
 }));
+
+test('qualified candidate skips redundant re-hashing when no rebuild runs, and re-verifies when a build runs', () => withFixture((fixture) => {
+  let toplevelChecks = 0;
+  const countingSourceSpawn = (command, args, options) => {
+    if (args[2] === 'rev-parse' && args[3] === '--show-toplevel') {
+      toplevelChecks += 1;
+    }
+    return spawnSync(command, args, options);
+  };
+
+  const freshStatus = runTiangongCommand(['--help'], candidateOptions(fixture, {
+    sourceSpawnImpl: countingSourceSpawn,
+    buildSpawnImpl: () => { throw new Error('unexpected rebuild for fresh candidate'); },
+    spawnImpl: () => ({ status: 0, stdout: '', stderr: '' }),
+    stdoutWrite: () => {},
+  }));
+  assert.equal(freshStatus, 0);
+  assert.equal(toplevelChecks, 1, 'fresh qualified candidate must hash source/node_modules only once');
+
+  toplevelChecks = 0;
+  utimesSync(path.join(fixture.cliDir, 'src', 'main.ts'), fixedBuildTime, new Date('2020-01-03T00:00:00Z'));
+  const rebuiltStatus = runTiangongCommand(['--help'], candidateOptions(fixture, {
+    sourceSpawnImpl: countingSourceSpawn,
+    buildSpawnImpl: () => ({ status: 0, stdout: '', stderr: '' }),
+    spawnImpl: () => ({ status: 0, stdout: '', stderr: '' }),
+    stdoutWrite: () => {},
+  }));
+  assert.equal(rebuiltStatus, 0);
+  assert.equal(toplevelChecks, 2, 'rebuilt qualified candidate must verify before and after preparation');
+}));

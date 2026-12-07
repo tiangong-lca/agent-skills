@@ -3,8 +3,8 @@ layout: repo
 # Current release proof, 2026-09-10: Skills #94 aligns wrappers and all three identical bundles to verified CLI 0.1.13 / cli-v0.1.13 / b5e209259d3bb06205b9af131b1c0edc3fba6da2, including its original permission-preserving POSIX bootstrap. The adjacent final Foundry 0.1.7 lock is byte-identical to the independently verified public release; the copied-entry native matrix proves the installed package.
 # Release proof, 2026-09-02: Skills #91 pins verified CLI 0.1.8 / b4701984b4a86fe4680fa5995d0a0b6753dbdfd6; all three bundled launchers must remain byte-identical to their root authority.
 lastReviewedAt: "2026-12-07"
-lastReviewedCommit: "951d8274dfa38b288f15cda5210c4a1e9e6fd22d"
-lastReviewedNote: "Skills #165 reviewed inherited stdin/stdout/stderr, native child status, explicit capture and the four standalone copies, preserving Skills #178 workflow skills, client-agnostic guardrails, fixed Node24.19.0/pnpm11.24.0, pinned CLI qualification, public-install tests, four-platform gates, caches, original attempts and owner-controlled write authorization."
+lastReviewedCommit: "627531639d65b23fd2f65b3fcab0207e7cde124c"
+lastReviewedNote: "Skills #181 reviewed 64 MiB default maxBuffer on captured CLI streams (preserving #165 inherited stdio), standalone CLI launcher bundles across all 16 CLI-wrapper skills, synchronous local --cli-dir warm-up before concurrent validate-skills workers, single-pass candidate qualification when no build runs, validate-skills.yml push/PR/4-platform path triggers, complete openai.yaml short_description metadata, refreshed flow-governance-review/embedding-ft env docs, validator/wrapper regression tests, and dead-code removal."
 
 catalog:
   repos:
@@ -344,4 +344,4 @@ rules:
       - path: docs/agents/dependency-maintenance.md
         mode: review_or_update
     reason: Monitoring scope and traffic must agree with focused guidance without changing runtime adoption authority.
-# lastReviewedIssue: #165
+# lastReviewedIssue: #181

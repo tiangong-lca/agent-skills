@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { normalizeCliRuntimeArgs, withCliRuntimeEnv } from '../../scripts/lib/cli-launcher.mjs';
+import { normalizeCliRuntimeArgs, withCliRuntimeEnv } from './lib/cli-launcher.mjs';
 
 const { args, ...runtime } = normalizeCliRuntimeArgs(process.argv.slice(2));
 if (args.includes('--help') || args.includes('-h')) {

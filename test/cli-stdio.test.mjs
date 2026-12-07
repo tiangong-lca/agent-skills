@@ -61,9 +61,13 @@ test('explicit capture returns both text streams and the exit status without for
   assert.equal(result.stderr, 'diagnostic β');
 });
 
-test('explicit capture retains the default buffer limit and honors an explicit override', () => {
+test('explicit capture uses a 64 MiB default buffer limit and honors explicit overrides', () => {
   const args = ['--eval', "process.stdout.write('x'.repeat(3 * 1024 * 1024)); process.exitCode = 7;"];
-  assert.throws(() => executeTiangongCommand(args, options), /ENOBUFS/);
+  const defaultResult = executeTiangongCommand(args, options);
+  assert.equal(defaultResult.status, 7);
+  assert.ok(defaultResult.stdout === 'x'.repeat(3 * mib), 'default captured stdout differs');
+  assert.equal(defaultResult.stderr, '');
+  assert.throws(() => executeTiangongCommand(args, { ...options, spawnOptions: { maxBuffer: 1 * mib } }), /ENOBUFS/);
   const result = executeTiangongCommand(args, { ...options, spawnOptions: { maxBuffer: 8 * mib } });
   assert.equal(result.status, 7);
   assert.ok(result.stdout === 'x'.repeat(3 * mib), 'captured stdout differs');

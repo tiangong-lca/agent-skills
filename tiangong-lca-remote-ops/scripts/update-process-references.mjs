@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import process from 'node:process';
-import { normalizeCliRuntimeArgs, runTiangongCommand } from "../../scripts/lib/cli-launcher.mjs";
+import { normalizeCliRuntimeArgs, runTiangongCommand } from "./lib/cli-launcher.mjs";
 
 // Forward current atomic CLI arguments without translating inputs or retrying effects.
 try {

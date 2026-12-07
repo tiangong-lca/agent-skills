@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { spawn, spawnSync } from "node:child_process";
@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import {
   normalizeCliRuntimeArgs,
   buildTiangongInvocation,
+  executeTiangongCommand,
   renderCliRuntimeHelp,
   withCliRuntimeEnv,
 } from "./lib/cli-launcher.mjs";
@@ -508,17 +509,12 @@ async function runPool(tasks, concurrency) {
   }
 }
 
-function normalizeSkillTarget(target) {
+export function normalizeSkillTarget(target, rootDir = repoRoot) {
   const directPath = path.isAbsolute(target)
     ? target
-    : path.join(repoRoot, target);
+    : path.join(rootDir, target);
   if (existsSync(directPath) && statSync(directPath).isDirectory()) {
     return directPath;
-  }
-
-  const namedPath = path.join(repoRoot, target);
-  if (existsSync(namedPath) && statSync(namedPath).isDirectory()) {
-    return namedPath;
   }
 
   fail(`Skill path not found: ${target}`);
@@ -536,35 +532,35 @@ function collectWrapperScripts(skillDir) {
     .map((entry) => path.join(scriptsDir, entry));
 }
 
-function assertSkillFrontmatter(skillDir) {
+export function assertSkillFrontmatter(skillDir, rootDir = repoRoot) {
   const skillFile = path.join(skillDir, "SKILL.md");
   if (!existsSync(skillFile)) {
-    fail(`Missing SKILL.md in ${path.relative(repoRoot, skillDir)}`);
+    fail(`Missing SKILL.md in ${path.relative(rootDir, skillDir)}`);
   }
 
   const text = readFileSync(skillFile, "utf8");
   const frontmatterMatch = text.match(/^---\r?\n([\s\S]*?)\r?\n---/u);
   if (!frontmatterMatch) {
     fail(
-      `SKILL.md in ${path.relative(repoRoot, skillDir)} must start with YAML frontmatter.`,
+      `SKILL.md in ${path.relative(rootDir, skillDir)} must start with YAML frontmatter.`,
     );
   }
   if (!/^\s*name:\s*.+$/mu.test(frontmatterMatch[1])) {
     fail(
-      `SKILL.md in ${path.relative(repoRoot, skillDir)} is missing a frontmatter name.`,
+      `SKILL.md in ${path.relative(rootDir, skillDir)} is missing a frontmatter name.`,
     );
   }
   if (!/^\s*description:\s*.+$/mu.test(frontmatterMatch[1])) {
     fail(
-      `SKILL.md in ${path.relative(repoRoot, skillDir)} is missing a frontmatter description.`,
+      `SKILL.md in ${path.relative(rootDir, skillDir)} is missing a frontmatter description.`,
     );
   }
 }
 
-function assertAgentMetadata(skillDir) {
+export function assertAgentMetadata(skillDir, rootDir = repoRoot) {
   const agentFile = path.join(skillDir, "agents", "openai.yaml");
   if (!existsSync(agentFile)) {
-    fail(`Missing agents/openai.yaml in ${path.relative(repoRoot, skillDir)}`);
+    fail(`Missing agents/openai.yaml in ${path.relative(rootDir, skillDir)}`);
   }
 
   const text = readFileSync(agentFile, "utf8");
@@ -576,7 +572,7 @@ function assertAgentMetadata(skillDir) {
   ]) {
     if (!text.includes(key)) {
       fail(
-        `${path.relative(repoRoot, agentFile)} is missing required key ${key}`,
+        `${path.relative(rootDir, agentFile)} is missing required key ${key}`,
       );
     }
   }
@@ -630,9 +626,9 @@ function buildTargetedSmokeTasks(skillDirs, runtime) {
   return tasks;
 }
 
-function runDocGuards() {
+export function runDocGuards(rootDir = repoRoot) {
   docGuards.forEach((guard) => {
-    const filePath = path.join(repoRoot, guard.file);
+    const filePath = path.join(rootDir, guard.file);
     if (!existsSync(filePath)) {
       fail(`Guarded file is missing: ${guard.file}`);
     }
@@ -643,9 +639,9 @@ function runDocGuards() {
   });
 }
 
-function runRequiredDocPatterns() {
+export function runRequiredDocPatterns(rootDir = repoRoot) {
   requiredDocPatterns.forEach((guard) => {
-    const filePath = path.join(repoRoot, guard.file);
+    const filePath = path.join(rootDir, guard.file);
     if (!existsSync(filePath)) {
       fail(`Required-doc file is missing: ${guard.file}`);
     }
@@ -656,7 +652,7 @@ function runRequiredDocPatterns() {
   });
 }
 
-function collectRepoDocFiles(rootDir) {
+export function collectRepoDocFiles(rootDir) {
   const sanitizedEnv = Object.fromEntries(
     Object.entries(process.env).filter(
       ([name]) => !gitRepositoryLocationEnvNames.has(name.toUpperCase()),
@@ -683,17 +679,29 @@ function collectRepoDocFiles(rootDir) {
     .map((relativePath) => path.join(rootDir, relativePath));
 }
 
-function runRepoWideDocGuards() {
-  const docFiles = collectRepoDocFiles(repoRoot);
+export function runRepoWideDocGuards(rootDir = repoRoot) {
+  const docFiles = collectRepoDocFiles(rootDir);
 
   repoWideDocGuards.forEach((guard) => {
     docFiles.forEach((filePath) => {
       const text = readFileSync(filePath, "utf8");
       if (guard.pattern.test(text)) {
-        fail(`${guard.message} (${path.relative(repoRoot, filePath)})`);
+        fail(`${guard.message} (${path.relative(rootDir, filePath)})`);
       }
     });
   });
+}
+
+export function warmUpLocalCli(runtime, executeImpl = executeTiangongCommand) {
+  if (!runtime.cliDir || runtime.cliInstallation) {
+    return false;
+  }
+  const warmup = executeImpl(["--help"], runtime);
+  if (warmup.status !== 0) {
+    const detail = warmup.stderr?.trim() || warmup.stdout?.trim() || `exit code ${warmup.status}`;
+    fail(`Local CLI warm-up failed: ${detail}`);
+  }
+  return true;
 }
 
 async function main() {
@@ -702,7 +710,9 @@ async function main() {
   runRepoWideDocGuards();
   runRequiredDocPatterns();
 
-  buildTiangongInvocation([], runtime);
+  if (!warmUpLocalCli(runtime)) {
+    buildTiangongInvocation([], runtime);
+  }
   const skillDirs = (targets.length ? targets : defaultSkillNames)
     .map((target) => normalizeSkillTarget(target))
     .sort((left, right) => left.localeCompare(right));
@@ -730,8 +740,13 @@ async function main() {
   );
 }
 
-main().catch((error) => {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error(`Validation failed: ${message}`);
-  process.exit(1);
-});
+if (
+  process.argv[1] &&
+  realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])
+) {
+  main().catch((error) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`Validation failed: ${message}`);
+    process.exit(1);
+  });
+}
