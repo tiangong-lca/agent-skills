@@ -1,12 +1,70 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import process from "node:process";
 import { collectConfiguredSecrets, redactSecrets, SciPolicyError } from "./env.ts";
 import type { CliInvocationSpec, SciDateRange, SciQueryPayload, SciQuerySpec } from "./types.ts";
 
 const DEFAULT_NPX_CLI_VERSION = "0.0.63";
+
+function isRegularFile(filePath: string): boolean {
+  try {
+    return statSync(filePath).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function resolveWindowsNodeShim(filePath: string): { command: string; prefixArgs: string[] } {
+  const source = readFileSync(filePath, "utf8");
+  const targets = [...source.matchAll(/"(?:%~dp0|%dp0%)[\\/]([^"\r\n]+\.(?:mjs|cjs|js))"\s+%\*/giu)]
+    .map((m) => path.resolve(path.dirname(filePath), m[1]!));
+  const unique = [...new Set(targets)];
+  if (unique.length === 1 && isRegularFile(unique[0]!)) {
+    const adjacentNode = path.join(path.dirname(filePath), "node.exe");
+    return {
+      command: isRegularFile(adjacentNode) ? adjacentNode : process.execPath,
+      prefixArgs: [unique[0]!],
+    };
+  }
+  return { command: filePath, prefixArgs: [] };
+}
+
+function findCommandOnPath(
+  name: string,
+  env: NodeJS.ProcessEnv,
+  platform = process.platform,
+): string | null {
+  if (platform !== "win32") return null;
+  const pathVal =
+    Object.entries(env).find(([k]) => k.toLowerCase() === "path")?.[1] ?? "";
+  const explicit = path.isAbsolute(name) || /[\\/]/u.test(name);
+  const dirs = explicit ? [""] : pathVal.split(";").filter(Boolean);
+  const exts = path.extname(name) ? [""] : [".exe", ".com", ".cmd", ".bat"];
+  for (const dir of dirs) {
+    const cleanDir = dir.replace(/^"|"$/gu, "");
+    for (const ext of exts) {
+      const candidate = path.resolve(cleanDir, `${name}${ext}`);
+      if (isRegularFile(candidate)) return candidate;
+    }
+  }
+  return null;
+}
+
+function resolveExecutablePath(
+  binPath: string,
+  platform = process.platform,
+): { command: string; prefixArgs: string[] } {
+  if (/\.(mjs|cjs|js)$/iu.test(binPath)) {
+    return { command: process.execPath, prefixArgs: [binPath] };
+  }
+  if (platform === "win32" && /\.(cmd|bat)$/iu.test(binPath)) {
+    return resolveWindowsNodeShim(binPath);
+  }
+  return { command: binPath, prefixArgs: [] };
+}
 
 function splitCommandLine(raw: string): string[] {
   const parts: string[] = [];
@@ -54,10 +112,11 @@ export function resolveTiangongAiCli(
         2,
       );
     }
+    const execSpec = resolveExecutablePath(resolved);
     return {
       mode: "explicit-bin",
-      command: resolved,
-      prefixArgs: [],
+      command: execSpec.command,
+      prefixArgs: execSpec.prefixArgs,
       display: resolved,
     };
   }
@@ -68,35 +127,50 @@ export function resolveTiangongAiCli(
     if (tokens.length === 0) {
       throw new SciPolicyError("TIANGONG_AI_CLI cannot be empty.", "INVALID_CLI_OVERRIDE", 2);
     }
+    const first = tokens[0]!;
+    const resolvedFirst =
+      process.platform === "win32" && !path.extname(first)
+        ? (findCommandOnPath(first, env) ?? first)
+        : first;
+    const execSpec = resolveExecutablePath(resolvedFirst);
     return {
       mode: "explicit-cmd",
-      command: tokens[0]!,
-      prefixArgs: tokens.slice(1),
+      command: execSpec.command,
+      prefixArgs: [...execSpec.prefixArgs, ...tokens.slice(1)],
       display: tokens.join(" "),
     };
   }
 
-  const probe = spawnSync("tiangong-ai", ["research", "--help"], {
-    encoding: "utf8",
-    shell: false,
-    timeout: 5000,
-    env,
-  });
-  if (!probe.error && probe.status === 0) {
-    return {
-      mode: "path",
-      command: "tiangong-ai",
-      prefixArgs: [],
-      display: "tiangong-ai",
-    };
+  const pathBin =
+    process.platform === "win32"
+      ? findCommandOnPath("tiangong-ai", env)
+      : "tiangong-ai";
+  if (pathBin) {
+    const execSpec = resolveExecutablePath(pathBin);
+    const probe = spawnSync(execSpec.command, [...execSpec.prefixArgs, "research", "--help"], {
+      encoding: "utf8",
+      shell: false,
+      timeout: 5000,
+      env,
+    });
+    if (!probe.error && probe.status === 0) {
+      return {
+        mode: "path",
+        command: execSpec.command,
+        prefixArgs: execSpec.prefixArgs,
+        display: "tiangong-ai",
+      };
+    }
   }
 
   const version = env.TIANGONG_AI_CLI_VERSION?.trim() || DEFAULT_NPX_CLI_VERSION;
   const pkg = `@tiangong-ai/cli@${version}`;
+  const npxPath = process.platform === "win32" ? (findCommandOnPath("npx", env) ?? "npx") : "npx";
+  const npxSpec = resolveExecutablePath(npxPath);
   return {
     mode: "npx",
-    command: "npx",
-    prefixArgs: ["--yes", "--package", pkg, "--", "tiangong-ai"],
+    command: npxSpec.command,
+    prefixArgs: [...npxSpec.prefixArgs, "--yes", "--package", pkg, "--", "tiangong-ai"],
     display: `npx --yes --package ${pkg} -- tiangong-ai`,
   };
 }

@@ -33,7 +33,7 @@ function runSciScript(args, options = {}) {
 async function createFakeTiangongAi(dir) {
   const captureDir = path.join(dir, "captures");
   await mkdir(captureDir, { recursive: true });
-  const fakeCli = path.join(dir, "fake-tiangong-ai");
+  const fakeCli = path.join(dir, "fake-tiangong-ai.mjs");
   await writeFile(
     fakeCli,
     `#!/usr/bin/env node
@@ -238,15 +238,27 @@ test("Credential hygiene: rejects embedded secrets, enforces chmod-600 env-file,
     const envFile = path.join(root, "owner.env");
     const secret = "owner-sci-secret-12345";
     await writeFile(envFile, `TIANGONG_SCI_APIKEY=${secret}\n`, { mode: 0o644 });
-    const permRes = await runSciScript(["--query", "clinker", "--env-file", envFile, "--ai-cli-bin", fakeCli]);
-    assert.equal(permRes.code, 2);
-    assert.equal(JSON.parse(permRes.stderr).error.code, "ENV_FILE_INSECURE_PERMISSIONS");
+    if (process.platform !== "win32") {
+      const permRes = await runSciScript(["--query", "clinker", "--env-file", envFile, "--ai-cli-bin", fakeCli]);
+      assert.equal(permRes.code, 2);
+      assert.equal(JSON.parse(permRes.stderr).error.code, "ENV_FILE_INSECURE_PERMISSIONS");
+    }
 
     const linkEnv = path.join(root, "link.env");
-    await symlink(envFile, linkEnv);
-    const symRes = await runSciScript(["--query", "clinker", "--env-file", linkEnv, "--ai-cli-bin", fakeCli]);
-    assert.equal(symRes.code, 2);
-    assert.equal(JSON.parse(symRes.stderr).error.code, "ENV_FILE_INVALID_TYPE");
+    let symlinkCreated = false;
+    try {
+      await symlink(envFile, linkEnv);
+      symlinkCreated = true;
+    } catch (err) {
+      if (process.platform !== "win32" || (err?.code !== "EPERM" && err?.code !== "EACCES")) {
+        throw err;
+      }
+    }
+    if (symlinkCreated) {
+      const symRes = await runSciScript(["--query", "clinker", "--env-file", linkEnv, "--ai-cli-bin", fakeCli]);
+      assert.equal(symRes.code, 2);
+      assert.equal(JSON.parse(symRes.stderr).error.code, "ENV_FILE_INVALID_TYPE");
+    }
 
     await chmod(envFile, 0o600);
     const okRes = await runSciScript(
@@ -368,7 +380,7 @@ test("Dry-run compatibility smoke with local @tiangong-ai/cli dist when present"
 test("Parses live @tiangong-ai/cli Markdown citation format [{ content, source }] cleanly", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "lca-sci-livefmt-"));
   try {
-    const fakeCli = path.join(root, "fake-live-cli");
+    const fakeCli = path.join(root, "fake-live-cli.mjs");
     await writeFile(
       fakeCli,
       `#!/usr/bin/env node
