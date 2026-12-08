@@ -106,6 +106,8 @@ npx skills update --project --yes
 
 消费项目应在任务 artifact 中记录解析到的 upstream ref 和命令。除非所有权边界被明确调整，不要把 `tiangong-kb-*` skill 目录复制到本仓库。
 
+针对面向 LCA 的轻量 SCI 文献检索（仅使用 `--sources sci`，显式排除其余 KB 数据源），可使用 `$lca-sci-search`，它基于 `@tiangong-ai/cli` 原生 TypeScript 运行，并提供 DOI 去重与 SI 线索识别。
+
 ## TianGong Foundry
 
 外部数据包导入、源证据数据开发和继续已有 Foundry 任务，统一使用 `$foundry-tidas-import` 作为日常入口。它使用安装环境选择的托管运行时，将任务输出放在独立可写工作区。

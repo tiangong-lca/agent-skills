@@ -1,0 +1,4 @@
+interface:
+  display_name: "LCA SCI Search"
+  short_description: "Search Tiangong KB SCI papers for LCA evidence"
+  default_prompt: "Use $lca-sci-search to search Tiangong KB SCI scientific literature (SCI source only, via @tiangong-ai/cli) for Reference Flow and Process LCI evidence, keeping non-SCI KB sources excluded."

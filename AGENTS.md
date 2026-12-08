@@ -43,9 +43,9 @@ checkPaths:
   - scripts/docpact
   - scripts/docpact-gate.sh
   - scripts/install-git-hooks.sh
-lastReviewedAt: 2026-12-07
-lastReviewedCommit: 627531639d65b23fd2f65b3fcab0207e7cde124c
-lastReviewedNote: "Skills #181 reviewed 64 MiB default maxBuffer on captured CLI streams (preserving #165 inherited stdio), standalone CLI launcher bundles across all 16 CLI-wrapper skills, synchronous local --cli-dir warm-up before concurrent validate-skills workers, single-pass candidate qualification when no build runs, validate-skills.yml push/PR/4-platform path triggers, complete openai.yaml short_description metadata, refreshed flow-governance-review/embedding-ft env docs, validator/wrapper regression tests, and dead-code removal."
+lastReviewedAt: 2026-12-08
+lastReviewedCommit: c79cdbe7f7c59c65444cd9370026e0a8800a6e4e
+lastReviewedNote: "Skills #183 added lca-sci-search (native Node TS wrapper over @tiangong-ai/cli restricted to --sources sci), updated validate-skills/marketplace/README/AGENTS/repo-architecture/repo-validation, and verified tests on Node 24 & 25. Skills #181 64 MiB default maxBuffer (#165 inherited stdio), standalone launcher bundles across all 16 CLI-wrapper skills, validate-skills.yml triggers, openai.yaml metadata, refreshed env docs, and validator/wrapper regression tests remain preserved."
 related:
   - .docpact/config.yaml
   - docs/agents/repo-architecture.md
@@ -114,6 +114,7 @@ Route those tasks to:
 - All 16 independently installable CLI-wrapper skill packages (Study, the three hybrid-search packages, and the twelve other CLI-wrapper skill packages) carry byte-identical `scripts/run-cli.mjs` and `scripts/lib/cli-{launcher,command,installed,development}.mjs` bundles inside their own directories, with no `../../scripts/` imports escaping a skill package. The root `scripts/lib/cli-{launcher,command,installed,development}.mjs` and `scripts/run-cli.mjs` remain the only source authorities; update all bundled files together and retain the isolated copied-package plus byte-equality regression. Do not add authentication or transport logic to those bundles.
 - Headless tokens are orchestrator-injected, short-lived, and absent from argv/prompts/logs/artifacts. Multi-account work uses a distinct private `TIANGONG_LCA_SESSION_FILE` per account/project/client and preserves expected identity evidence.
 - Source-evidence import skills may instruct agents to resolve external research skills with `npx skills`, but this repository should not mirror or pin those external skill packages.
+- `lca-sci-search` is an LCA-specific lightweight SCI retrieval adapter (`--sources sci` only, excluding non-SCI KB sources) implemented in native Node TypeScript over `@tiangong-ai/cli`; keep generic non-LCA `tiangong-kb-*` wrappers external.
 - `external-dataset-curated-import`, `source-evidence-dataset-development`, `dataset-rls-maintenance`, `dataset-fusion`, and `full-context-localization` are top-level workflow skills only; atomic conversion, validation, batch application, and persistence stay in CLI-owned commands, read-only fusion analysis libraries stay in Foundry (`foundry/reports/_fusion_lib` / `foundry/reports/run.sh`), and single-dataset extract/apply mechanics stay in `tidas-bilingual-transcreation`.
 - Dataset maintenance under user RLS must use CLI-owned maintenance plans and readback verification. Skills must not add direct Supabase CRUD, service-role paths, or broad delete filters.
 - Repository validation pins Node `24.19.0` / pnpm `11.24.0`. Ordinary Skills call `tiangong-lca` from PATH and depend on public command capabilities. Missing commands return official installation guidance; wrappers never install or retry business requests.

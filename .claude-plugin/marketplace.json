@@ -61,7 +61,8 @@
                 "./external-dataset-curated-import",
                 "./source-evidence-dataset-development",
                 "./dataset-rls-maintenance",
-                "./dataset-fusion"
+                "./dataset-fusion",
+                "./lca-sci-search"
             ]
         },
         {
