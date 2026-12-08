@@ -55,6 +55,7 @@ const defaultSkillNames = [
   "full-context-localization",
   "foundry-tidas-authoring",
   "foundry-tidas-import",
+  "lca-sci-search",
 ];
 
 const removedQuickValidatePattern = new RegExp(

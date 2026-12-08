@@ -106,6 +106,8 @@ npx skills update --project --yes
 
 Consuming projects should record the resolved upstream ref and command in task artifacts. Do not copy `tiangong-kb-*` skill folders into this repository unless the ownership boundary changes deliberately.
 
+For lightweight LCA-oriented SCI retrieval (`--sources sci` only, excluding non-SCI KB sources), use `$lca-sci-search`, which runs native Node TypeScript over the `@tiangong-ai/cli` binary with DOI deduplication and SI cue extraction.
+
 ## TianGong Foundry
 
 Use `$foundry-tidas-import` as the ordinary entry for external dataset packages, source-evidence development and continuing an existing Foundry task. It uses the managed runtime selected by the installation environment and keeps task outputs in a separate writable workspace.

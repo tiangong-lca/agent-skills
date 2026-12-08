@@ -36,9 +36,9 @@ checkPaths:
   - scripts/sync-tidas-public-rules.mjs
   - package.json
   - pnpm-lock.yaml
-lastReviewedAt: 2026-12-07
-lastReviewedCommit: 627531639d65b23fd2f65b3fcab0207e7cde124c
-lastReviewedNote: "Skills #181 reviewed 64 MiB default maxBuffer on captured CLI streams (preserving #165 inherited stdio), standalone CLI launcher bundles across all 16 CLI-wrapper skills, synchronous local --cli-dir warm-up before concurrent validate-skills workers, single-pass candidate qualification when no build runs, validate-skills.yml push/PR/4-platform path triggers, complete openai.yaml short_description metadata, refreshed flow-governance-review/embedding-ft env docs, validator/wrapper regression tests, and dead-code removal."
+lastReviewedAt: 2026-12-08
+lastReviewedCommit: c79cdbe7f7c59c65444cd9370026e0a8800a6e4e
+lastReviewedNote: "Skills #183 added lca-sci-search (native Node TS wrapper over @tiangong-ai/cli restricted to --sources sci with Windows Node/.cmd shim resolution), updated validate-skills/marketplace/README/AGENTS/repo-architecture/repo-validation, and verified tests on Node 24 & 25. Skills #181 64 MiB default maxBuffer (#165 inherited stdio), standalone launcher bundles across all 16 CLI-wrapper skills, validate-skills.yml triggers, openai.yaml metadata, refreshed env docs, and validator/wrapper regression tests remain preserved."
 related:
   - AGENTS.md
   - .docpact/config.yaml
@@ -85,7 +85,7 @@ Remote authentication follows the same boundary. Skills may invoke `auth status`
 
 Official Production's public profile is owned and bundled by the CLI, not copied into Skills. A first install needs human browser login, not dashboard/client-ID setup. Complete custom environments and explicitly targeted headless tokens remain separate. The flow/process/lifecyclemodel hybrid-search packages bundle the root launcher byte-for-byte at their own `scripts/lib/cli-launcher.mjs` so copied individual installations do not import outside their package. The installed-consumer tests check bundle equality, missing-command guidance and offline setup help, real installed native help and validation, no local checkout/session creation, and rejection of retired search flags.
 
-If a Foundry/source-evidence workflow needs an external Tiangong KB research skill, consume it with `npx skills` at runtime and record the resolved upstream ref in the task workspace. Do not copy the external skill package into this repository unless ownership is intentionally transferred.
+If a Foundry/source-evidence workflow needs an external Tiangong KB research skill, consume it with `npx skills` at runtime and record the resolved upstream ref in the task workspace. Do not copy the external skill package into this repository unless ownership is intentionally transferred. An LCA-specific SCI-only wrapper (`lca-sci-search`, native Node TypeScript calling `@tiangong-ai/cli` with `--sources sci` only) lives here to support Process/Reference Flow LCI retrieval without mirroring generic `tiangong-kb-*` skills.
 
 Current-account dataset review is owned here only as a skill package and wrapper contract. Its durable runtime behavior belongs in public `tiangong-lca` CLI commands such as typed dataset validation, explicit patch, distinct create/save, and Model graph export.
 
