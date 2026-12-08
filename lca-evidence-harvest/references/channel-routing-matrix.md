@@ -6,7 +6,7 @@ Select retrieval channels by target flow archetype and execute independent chann
 
 - Respect free-tier pacing (`<= 1 req/s`) to avoid HTTP `429 RATE_LIMITED`.
 - Do not call `llm-context` on free-tier keys (unsupported option; keep retrieval on standard `web-search` + `extract` + `web-resource-acquire`).
-- **Multi-mirror WAF fallback**: Whenever a primary government or institutional host (such as EU JRC or ANL) raises a WAF challenge, check alternate public mirrors returned alongside it in `web-search` results (such as INERIS or university mirrors) before queueing `headed-queue.json`.
+- **Multi-mirror WAF fallback**: Whenever a primary government or institutional host (such as EU JRC or ANL) raises a WAF challenge, check alternate public mirrors returned alongside it in `web-search` results (such as INERIS or university mirrors) using `acquire.ts fetch --timeout-sec 30 --max-total-sec 90` before queueing `headed-queue.json`, so trickling mirrors fail fast instead of waiting `900s`.
 
 ## Archetype Routing Table
 
@@ -37,7 +37,8 @@ Apply geographic query expansions only to match the declared target region:
    - Do not treat `submittedVersion`, accepted manuscripts, or AI-summarized snippets as equivalent to the Version of Record (VOR).
    - Attempt OA/SI discovery first (`academic-paper-download`, `figshare-data-download`, publisher OA check via `web-resource-acquire --headless --capture-network`).
    - If gated by publisher paywall or Cloudflare Turnstile, queue every pending DOI/URL into a single **`headed-queue.json`**, pause once for human-authorized acquisition (`headed-prepare` / `headed-finalize` or explicit user-authorized loopback `--cdp-url`), and resume directly at Stage 3.
-2. **Patent Rate Limits**:
-   - On `google-patents-fetch` `rate-limited` / `429`, stop retrying immediately and pivot to `web-search` targeting the publication number and `site:patentimages.storage.googleapis.com` PDFs.
+2. **Patent CLI Capability Preflight & Rate-Limit Fallback**:
+   - Pre-verify the resolved `tiangong-ai` binary with `tiangong-ai data describe google-patents.patents --json` first (confirming `data` exists on that binary rather than assuming PATH parity), and always pass a `tiangong.data.run-request.v1` JSON file via `--input <abs-file>`.
+   - If `data` is unavailable on PATH or `google-patents.patents` returns `rate-limited` / `429`, stop retrying immediately and pivot to `web-search` targeting the publication number and `site:patentimages.storage.googleapis.com` PDFs.
 3. **Short Query Discipline for SCI Search**:
    - Keep `$lca-sci-search` queries concise and non-Boolean (avoid long `AND`/`OR` strings that dilute hybrid ranking); run focused EN and target-language sub-queries via `--queries-file` and deduplicate by normalized DOI.

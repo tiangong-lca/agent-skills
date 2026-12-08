@@ -129,6 +129,10 @@ test("lca-evidence-harvest enforces read-only boundaries, governance guardrails,
     /headed-queue\.json/u,
     /7782-42-5/u,
     /web-resource-acquire/u,
+    /acquire\.ts fetch/u,
+    /--max-total-sec/u,
+    /tiangong-ai data describe google-patents\.patents --json/u,
+    /tiangong\.data\.run-request\.v1/u,
     /\$lca-sci-search/u,
   ];
 
