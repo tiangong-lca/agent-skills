@@ -38,7 +38,7 @@ checkPaths:
   - pnpm-lock.yaml
 lastReviewedAt: 2026-12-08
 lastReviewedCommit: 718d6a2c2fbadc658d7c3ef6899dc49dd53a3d0e
-lastReviewedNote: "Skills #185 added lca-evidence-harvest (read-only upstream multi-channel evidence orchestration, visual PDF table QA, commercial-DB quarantine, modeling-route classification, and standardized dossier handoff) and aligned source-evidence-dataset-development, marketplace.json, validate-skills.mjs (28 skills), tests, and governed docs. Skills #183 lca-sci-search and Skills #181 standalone launcher bundles/contracts remain preserved."
+lastReviewedNote: "Skills #185 added lca-evidence-harvest (read-only, consumer-agnostic 5-stage multi-channel evidence harvesting, visual PDF/complex-.docx table QA, commercial-DB quarantine, and standardized evidence/{sources,chunks,conflicts}.jsonl + evidence-summary.md bundle) with loose optional reference in source-evidence-dataset-development, marketplace.json, validate-skills.mjs (28 skills), tests, and governed docs. Skills #183 lca-sci-search and Skills #181 standalone launcher bundles/contracts remain preserved."
 related:
   - AGENTS.md
   - .docpact/config.yaml
@@ -64,7 +64,7 @@ related:
 
 Top-level Foundry and batch workflow skills are allowed in this repository when they only encode workflow order, verification gates, and routing:
 
-- `lca-evidence-harvest` (read-only upstream evidence orchestration emitting `evidence/*.jsonl` and `modeling-brief.md` without database writes or external package vendoring)
+- `lca-evidence-harvest` (read-only, consumer-agnostic 5-stage evidence harvesting emitting `evidence/{sources,chunks,conflicts}.jsonl` and `evidence-summary.md` without database writes, downstream modeling decisions, or external package vendoring)
 - `external-dataset-curated-import`
 - `source-evidence-dataset-development`
 - `dataset-rls-maintenance`

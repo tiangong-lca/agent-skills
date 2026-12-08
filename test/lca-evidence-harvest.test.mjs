@@ -10,9 +10,10 @@ import {
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SKILL_DIR = path.join(REPO_ROOT, "lca-evidence-harvest");
+const normalizeLineEndings = (content) => content.replace(/\r\n?/gu, "\n");
 
 function read(relativePath) {
-  return readFileSync(path.join(REPO_ROOT, relativePath), "utf8");
+  return normalizeLineEndings(readFileSync(path.join(REPO_ROOT, relativePath), "utf8"));
 }
 
 function listMarkdownFiles(relativeDir) {
@@ -72,7 +73,26 @@ test("relative Markdown links inside lca-evidence-harvest resolve to real packag
   }
 });
 
-test("lca-evidence-harvest enforces read-only boundaries, governance guardrails, VOR gate, visual QA, quarantine, routes, and handoff schema", () => {
+test("lca-evidence-harvest SKILL.md stays pure English/region-neutral and consumer-agnostic", () => {
+  const skill = read("lca-evidence-harvest/SKILL.md");
+  assert.doesNotMatch(
+    skill,
+    /[\u3400-\u9fff]/u,
+    "lca-evidence-harvest/SKILL.md must stay pure English without region-specific CJK text",
+  );
+  assert.doesNotMatch(skill, /modeling-brief\.md/u, "SKILL.md must not emit modeling-brief.md");
+  assert.doesNotMatch(skill, /field-evidence\.jsonl/u, "SKILL.md must leave field-level extraction to downstream consumers");
+  assert.doesNotMatch(
+    skill,
+    /direct_unit_process|bom_to_model_then_process/u,
+    "SKILL.md must not perform downstream modeling-route classification",
+  );
+  assert.match(skill, /## 5-Stage Pipeline/u);
+  assert.match(skill, /run independent channels in parallel/iu);
+  assert.match(skill, /resume directly at Stage 3/iu);
+});
+
+test("lca-evidence-harvest enforces read-only boundaries, governance guardrails, VOR gate, visual QA, quarantine, and bundle schema", () => {
   const skill = read("lca-evidence-harvest/SKILL.md");
   const matrix = read("lca-evidence-harvest/references/channel-routing-matrix.md");
   const tiers = read("lca-evidence-harvest/references/document-reading-tiers.md");
@@ -91,23 +111,25 @@ test("lca-evidence-harvest enforces read-only boundaries, governance guardrails,
     /submittedVersion/u,
     /pdftotext -layout/u,
     /pdftoppm -png/u,
+    /openpyxl/u,
+    /never convert `\.xlsx` SI workbooks to PDF or send them to MinerU/iu,
+    /soffice --headless --convert-to pdf/u,
+    /<= 1 req\/s/u,
+    /llm-context/u,
     /LOCAL_COMPARISON_ONLY/u,
     /GaBi[\s\S]{0,40}Ecoinvent/iu,
-    /direct_unit_process/u,
-    /multi_route_synthesis/u,
-    /bom_to_model_then_process/u,
-    /waste_treatment_or_recycling/u,
-    /stoichiometry_plus_industrial_fallback/u,
+    /evidence_shape/u,
+    /unit_process_lci/u,
+    /lcia_benchmark_only/u,
+    /bom_composition_only/u,
     /evidence\/sources\.jsonl/u,
     /evidence\/chunks\.jsonl/u,
-    /evidence\/field-evidence\.jsonl/u,
     /evidence\/conflicts\.jsonl/u,
-    /modeling-brief\.md/u,
+    /evidence-summary\.md/u,
     /headed-queue\.json/u,
     /7782-42-5/u,
     /web-resource-acquire/u,
     /\$lca-sci-search/u,
-    /\$source-evidence-dataset-development/u,
   ];
 
   for (const pattern of requiredPatterns) {
@@ -115,19 +137,24 @@ test("lca-evidence-harvest enforces read-only boundaries, governance guardrails,
   }
 });
 
-test("lca-evidence-harvest stays client-agnostic and free of personal absolute paths", () => {
+test("lca-evidence-harvest stays client-agnostic and reads identically from LF and Windows CRLF files", () => {
   const mdAndYamlFiles = [
     ...listMarkdownFiles("lca-evidence-harvest"),
     "lca-evidence-harvest/agents/openai.yaml",
   ];
   const forbidden = /\/goal\b|\bask_question\b|\/Users\//iu;
   for (const rel of mdAndYamlFiles) {
-    assert.doesNotMatch(read(rel), forbidden, `${rel} contains harness-specific or personal path text`);
+    const lf = read(rel);
+    const crlf = lf.replace(/\n/gu, "\r\n");
+    assert.equal(normalizeLineEndings(crlf), lf);
+    assert.doesNotMatch(lf, forbidden, `${rel} contains harness-specific or personal path text`);
   }
 });
 
-test("source-evidence-dataset-development links upstream lca-evidence-harvest while preserving Managed Foundry and OAuth contracts", () => {
+test("source-evidence-dataset-development optionally references upstream lca-evidence-harvest while preserving Managed Foundry and OAuth contracts", () => {
   const downstream = read("source-evidence-dataset-development/SKILL.md");
+  const crlf = downstream.replace(/\n/gu, "\r\n");
+  assert.equal(normalizeLineEndings(crlf), downstream);
   assert.match(downstream, /\$lca-evidence-harvest/u);
   assert.match(downstream, /## Managed Foundry tasks\n[\s\S]+## Boundaries\n/u);
   assert.match(downstream, /tiangong-kb-sci-search/u);
