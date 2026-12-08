@@ -20,9 +20,9 @@ checkPaths:
   - scripts/validate-skills.mjs
   - "*/SKILL.md"
   - "*/scripts/**"
-lastReviewedAt: 2026-12-06
-lastReviewedCommit: "985278ef274c44283d2751d1c45a89cd7259c2e2"
-lastReviewedNote: "补充 dataset-fusion 与 full-context-localization 专项工作流说明，保持 PATH CLI、OAuth 与 Foundry 契约一致（#178）。"
+lastReviewedAt: 2026-12-08
+lastReviewedCommit: "718d6a2c2fbadc658d7c3ef6899dc49dd53a3d0e"
+lastReviewedNote: "补充 lca-evidence-harvest 上游只读证据编排工作流及其与 source-evidence-dataset-development 的衔接（#185）。"
 ---
 
 # 天工 LCA Skills
@@ -125,6 +125,7 @@ npx skills add https://github.com/tiangong-lca/agent-skills --skill foundry-tida
 原有技能保留各自用途：
 
 - `$external-dataset-curated-import`：BAFU、USLCI 等结构化 LCA 数据包导入，走 CLI 转换、规范内容校验、证据审查和独立授权的 create/save/review。
+- `$lca-evidence-harvest`：严格只读的上游多渠道证据采集与编排（串联 `$lca-sci-search`、法规/网页检索、专利、SI/Figshare 与外部 `web-resource-acquire`）、Tier-2 PNG 表格视觉核验、Version of Record 门禁、商业库 `LOCAL_COMPARISON_ONLY` 隔离与建模路线分流，产出供 `$source-evidence-dataset-development` 消费的 `evidence/*.jsonl` 与 `modeling-brief.md`。
 - `$source-evidence-dataset-development`：从 PDF、Word、URL、API、报告、数据库引用或科学文献进行 evidence-driven 数据新增或更新。
 - `$dataset-rls-maintenance`：在当前用户 RLS 可见范围内，对历史错误导入数据做清理、删除/退役、引用修复和 redo 计划；只编排 CLI maintenance plan 与 readback verification，不实现私有数据库访问。
 - `$dataset-fusion`：端到端融合质量评估（`D1`–`D9`）、隔离本地 openLCA IPC 基准测试、离线写前准入与仿真、OAuth 安全的渐进式 CLI 写入/删除及 120 行位级回读校验；只读分析委托 Foundry 只读库（经由 `foundry/reports/run.sh` 调用 `foundry/reports/_fusion_lib`），所有写入仅走公开 CLI 命令。

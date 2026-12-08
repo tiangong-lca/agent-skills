@@ -37,8 +37,8 @@ checkPaths:
   - package.json
   - pnpm-lock.yaml
 lastReviewedAt: 2026-12-08
-lastReviewedCommit: c79cdbe7f7c59c65444cd9370026e0a8800a6e4e
-lastReviewedNote: "Skills #183 added lca-sci-search (native Node TS wrapper over @tiangong-ai/cli restricted to --sources sci with Windows Node/.cmd shim resolution), updated validate-skills/marketplace/README/AGENTS/repo-architecture/repo-validation, and verified tests on Node 24 & 25. Skills #181 64 MiB default maxBuffer (#165 inherited stdio), standalone launcher bundles across all 16 CLI-wrapper skills, validate-skills.yml triggers, openai.yaml metadata, refreshed env docs, and validator/wrapper regression tests remain preserved."
+lastReviewedCommit: 718d6a2c2fbadc658d7c3ef6899dc49dd53a3d0e
+lastReviewedNote: "Skills #185 added lca-evidence-harvest (read-only upstream multi-channel evidence orchestration, visual PDF table QA, commercial-DB quarantine, modeling-route classification, and standardized dossier handoff) and aligned source-evidence-dataset-development, marketplace.json, validate-skills.mjs (28 skills), tests, and governed docs. Skills #183 lca-sci-search and Skills #181 standalone launcher bundles/contracts remain preserved."
 related:
   - AGENTS.md
   - .docpact/config.yaml
@@ -64,6 +64,7 @@ related:
 
 Top-level Foundry and batch workflow skills are allowed in this repository when they only encode workflow order, verification gates, and routing:
 
+- `lca-evidence-harvest` (read-only upstream evidence orchestration emitting `evidence/*.jsonl` and `modeling-brief.md` without database writes or external package vendoring)
 - `external-dataset-curated-import`
 - `source-evidence-dataset-development`
 - `dataset-rls-maintenance`

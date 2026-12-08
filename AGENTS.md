@@ -44,8 +44,8 @@ checkPaths:
   - scripts/docpact-gate.sh
   - scripts/install-git-hooks.sh
 lastReviewedAt: 2026-12-08
-lastReviewedCommit: c79cdbe7f7c59c65444cd9370026e0a8800a6e4e
-lastReviewedNote: "Skills #183 added lca-sci-search (native Node TS wrapper over @tiangong-ai/cli restricted to --sources sci with Windows Node/.cmd shim resolution), updated validate-skills/marketplace/README/AGENTS/repo-architecture/repo-validation, and verified tests on Node 24 & 25. Skills #181 64 MiB default maxBuffer (#165 inherited stdio), standalone launcher bundles across all 16 CLI-wrapper skills, validate-skills.yml triggers, openai.yaml metadata, refreshed env docs, and validator/wrapper regression tests remain preserved."
+lastReviewedCommit: 718d6a2c2fbadc658d7c3ef6899dc49dd53a3d0e
+lastReviewedNote: "Skills #185 added lca-evidence-harvest (read-only upstream multi-channel evidence orchestration, visual PDF table QA, commercial-DB quarantine, modeling-route classification, and standardized dossier handoff) and aligned source-evidence-dataset-development, marketplace.json, validate-skills.mjs (28 skills), tests, and governed docs. Skills #183 lca-sci-search and Skills #181 standalone launcher bundles/contracts remain preserved."
 related:
   - .docpact/config.yaml
   - docs/agents/repo-architecture.md
@@ -115,6 +115,7 @@ Route those tasks to:
 - Headless tokens are orchestrator-injected, short-lived, and absent from argv/prompts/logs/artifacts. Multi-account work uses a distinct private `TIANGONG_LCA_SESSION_FILE` per account/project/client and preserves expected identity evidence.
 - Source-evidence import skills may instruct agents to resolve external research skills with `npx skills`, but this repository should not mirror or pin those external skill packages.
 - `lca-sci-search` is an LCA-specific lightweight SCI retrieval adapter (`--sources sci` only, excluding non-SCI KB sources) implemented in native Node TypeScript over `@tiangong-ai/cli`; keep generic non-LCA `tiangong-kb-*` wrappers external.
+- `lca-evidence-harvest` is a strictly read-only upstream orchestration skill that coordinates multi-channel LCA retrieval (`$lca-sci-search`, regulatory/web search, patents, SI/Figshare, external `web-resource-acquire`), Tier-2 visual PDF table QA, VOR gating, commercial-DB `LOCAL_COMPARISON_ONLY` quarantine, and modeling-route classification into `evidence/*.jsonl` + `modeling-brief.md` before `$source-evidence-dataset-development` or `$foundry-tidas-import`.
 - `external-dataset-curated-import`, `source-evidence-dataset-development`, `dataset-rls-maintenance`, `dataset-fusion`, and `full-context-localization` are top-level workflow skills only; atomic conversion, validation, batch application, and persistence stay in CLI-owned commands, read-only fusion analysis libraries stay in Foundry (`foundry/reports/_fusion_lib` / `foundry/reports/run.sh`), and single-dataset extract/apply mechanics stay in `tidas-bilingual-transcreation`.
 - Dataset maintenance under user RLS must use CLI-owned maintenance plans and readback verification. Skills must not add direct Supabase CRUD, service-role paths, or broad delete filters.
 - Repository validation pins Node `24.19.0` / pnpm `11.24.0`. Ordinary Skills call `tiangong-lca` from PATH and depend on public command capabilities. Missing commands return official installation guidance; wrappers never install or retry business requests.

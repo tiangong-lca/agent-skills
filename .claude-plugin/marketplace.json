@@ -62,7 +62,8 @@
                 "./source-evidence-dataset-development",
                 "./dataset-rls-maintenance",
                 "./dataset-fusion",
-                "./lca-sci-search"
+                "./lca-sci-search",
+                "./lca-evidence-harvest"
             ]
         },
         {
