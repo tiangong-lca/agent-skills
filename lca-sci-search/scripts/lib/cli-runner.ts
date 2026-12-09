@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { collectConfiguredSecrets, redactSecrets, SciPolicyError } from "./env.ts";
+import { assertSciCliResponse } from "./normalize.ts";
 import type { CliInvocationSpec, SciDateRange, SciQueryPayload, SciQuerySpec } from "./types.ts";
 
 const DEFAULT_NPX_CLI_VERSION = "0.0.63";
@@ -29,7 +30,11 @@ function resolveWindowsNodeShim(filePath: string): { command: string; prefixArgs
       prefixArgs: [unique[0]!],
     };
   }
-  return { command: filePath, prefixArgs: [] };
+  throw new SciPolicyError(
+    `Cannot safely resolve the Node entry for ${filePath}. Select the CLI JavaScript entry or executable directly.`,
+    "UNSUPPORTED_CLI_SHIM",
+    2,
+  );
 }
 
 function findCommandOnPath(
@@ -101,6 +106,7 @@ function splitCommandLine(raw: string): string[] {
 export function resolveTiangongAiCli(
   explicitBin?: string,
   env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
 ): CliInvocationSpec {
   const binPath = explicitBin ?? env.TIANGONG_AI_CLI_BIN;
   if (binPath && binPath.trim()) {
@@ -112,7 +118,7 @@ export function resolveTiangongAiCli(
         2,
       );
     }
-    const execSpec = resolveExecutablePath(resolved);
+    const execSpec = resolveExecutablePath(resolved, platform);
     return {
       mode: "explicit-bin",
       command: execSpec.command,
@@ -129,10 +135,10 @@ export function resolveTiangongAiCli(
     }
     const first = tokens[0]!;
     const resolvedFirst =
-      process.platform === "win32" && !path.extname(first)
-        ? (findCommandOnPath(first, env) ?? first)
+      platform === "win32"
+        ? (findCommandOnPath(first, env, platform) ?? first)
         : first;
-    const execSpec = resolveExecutablePath(resolvedFirst);
+    const execSpec = resolveExecutablePath(resolvedFirst, platform);
     return {
       mode: "explicit-cmd",
       command: execSpec.command,
@@ -142,11 +148,11 @@ export function resolveTiangongAiCli(
   }
 
   const pathBin =
-    process.platform === "win32"
-      ? findCommandOnPath("tiangong-ai", env)
+    platform === "win32"
+      ? findCommandOnPath("tiangong-ai", env, platform)
       : "tiangong-ai";
   if (pathBin) {
-    const execSpec = resolveExecutablePath(pathBin);
+    const execSpec = resolveExecutablePath(pathBin, platform);
     const probe = spawnSync(execSpec.command, [...execSpec.prefixArgs, "research", "--help"], {
       encoding: "utf8",
       shell: false,
@@ -165,8 +171,8 @@ export function resolveTiangongAiCli(
 
   const version = env.TIANGONG_AI_CLI_VERSION?.trim() || DEFAULT_NPX_CLI_VERSION;
   const pkg = `@tiangong-ai/cli@${version}`;
-  const npxPath = process.platform === "win32" ? (findCommandOnPath("npx", env) ?? "npx") : "npx";
-  const npxSpec = resolveExecutablePath(npxPath);
+  const npxPath = platform === "win32" ? (findCommandOnPath("npx", env, platform) ?? "npx") : "npx";
+  const npxSpec = resolveExecutablePath(npxPath, platform);
   return {
     mode: "npx",
     command: npxSpec.command,
@@ -331,9 +337,8 @@ export async function executeSciQuery(input: {
       stderr: string;
       spawnError?: string;
     }>((resolve) => {
-      // Run inside tmpDir so ancestor .tiangong-research dirs do not trigger standalone workspace locks
       const child = spawn(input.cli.command, args, {
-        cwd: tmpDir,
+        cwd: process.cwd(),
         env: input.env,
         stdio: ["ignore", "pipe", "pipe"],
         shell: false,
@@ -376,8 +381,14 @@ export async function executeSciQuery(input: {
     if (result.code !== 0) {
       let errorCode = "SCI_CLI_FAILED";
       let errorMsg = safeStderr || safeStdout || `tiangong-ai exited with code ${result.code}`;
-      if (parsed && typeof parsed === "object" && "error" in parsed) {
-        const errObj = (parsed as { error?: { code?: string; message?: string } }).error;
+      let errorResponse = parsed;
+      try {
+        errorResponse = JSON.parse(safeStderr);
+      } catch {
+        // The CLI may report a human-readable diagnostic instead of JSON.
+      }
+      if (errorResponse && typeof errorResponse === "object" && "error" in errorResponse) {
+        const errObj = (errorResponse as { error?: { code?: string; message?: string } }).error;
         if (errObj?.code) errorCode = errObj.code;
         if (errObj?.message) errorMsg = errObj.message;
       }
@@ -399,6 +410,12 @@ export async function executeSciQuery(input: {
       };
     }
 
+    try {
+      assertSciCliResponse(parsed, input.dryRun);
+    } catch (error) {
+      if (!(error instanceof SciPolicyError)) throw error;
+      return { ok: false, durationMs, errorCode: error.code, error: error.message };
+    }
     return { ok: true, durationMs, parsed };
   } finally {
     await rm(tmpDir, { recursive: true, force: true }).catch(() => undefined);
