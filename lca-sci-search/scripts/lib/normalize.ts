@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import type { NormalizedSciHit } from "./types.ts";
+import { SciPolicyError } from "./env.ts";
 
-const DOI_RE = /\b(10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)/i;
+const DOI_RE = /\b(10\.\d{4,9}\/\S+)/u;
 
 const SI_PATTERNS: Array<{ label: string; re: RegExp }> = [
   { label: "supporting_information", re: /\bsupporting\s+information\b/i },
@@ -34,6 +35,33 @@ function cleanDoi(raw: string): string {
   return out;
 }
 
+function normalizeDoi(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  let candidate = raw.trim().replace(/^doi:\s*/i, "");
+  if (/^https?:\/\//i.test(candidate)) {
+    try {
+      const pathname = decodeURIComponent(new URL(candidate).pathname);
+      const match = pathname.match(/(?:^|\/)(10\.\d{4,9}\/.+)$/u);
+      if (!match?.[1]) return null;
+      candidate = match[1];
+    } catch {
+      return null;
+    }
+  } else if (
+    (candidate.startsWith("<10.") && candidate.endsWith(">")) ||
+    (candidate.startsWith("[10.") && candidate.endsWith("]"))
+  ) {
+    candidate = candidate.slice(1, -1);
+  }
+  if (!/^10\.\d{4,9}\/\S+$/u.test(candidate)) return null;
+  return candidate.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+}
+
+function extractCitationDoi(citation: string): string | null {
+  const match = citation.match(DOI_RE);
+  return match?.[1] ? normalizeDoi(cleanDoi(match[1])) : null;
+}
+
 function detectSiCues(text: string): string[] {
   const hits: string[] = [];
   for (const item of SI_PATTERNS) {
@@ -44,33 +72,90 @@ function detectSiCues(text: string): string[] {
   return hits;
 }
 
+function invalidSciResponse(): never {
+  throw new SciPolicyError(
+    "The CLI did not return a valid SCI result or the requested SCI dry-run plan.",
+    "INVALID_SCI_RESPONSE",
+    1,
+  );
+}
+
 function extractRawItems(cliJson: unknown): Record<string, unknown>[] {
-  if (!cliJson || typeof cliJson !== "object") return [];
+  if (Array.isArray(cliJson)) {
+    const items = cliJson as unknown[];
+    if (
+      !items.every((item) => {
+        if (!item || typeof item !== "object" || Array.isArray(item))
+          return false;
+        const row = item as Record<string, unknown>;
+        if (row.error != null || row.success === false) return false;
+        const meta = row.meta ?? row.metadata;
+        const metadata =
+          meta && typeof meta === "object"
+            ? (meta as Record<string, unknown>)
+            : undefined;
+        return ["content", "text", "chunk", "snippet", "abstract"].some(
+          (key) => typeof (row[key] ?? metadata?.[key]) === "string",
+        );
+      })
+    )
+      invalidSciResponse();
+    return items as Record<string, unknown>[];
+  }
+  if (!cliJson || typeof cliJson !== "object") invalidSciResponse();
   const root = cliJson as Record<string, unknown>;
+  if (root.dryRun === true || root.success === false || root.error != null)
+    invalidSciResponse();
 
   if (Array.isArray(root.responses)) {
-    const sciEntry = root.responses.find(
-      (r) => r && typeof r === "object" && (r as Record<string, unknown>).source === "sci",
-    ) as Record<string, unknown> | undefined;
-    if (sciEntry && "response" in sciEntry) {
-      return extractRawItems(sciEntry.response);
-    }
+    if (root.responses.length !== 1) invalidSciResponse();
+    const entry = root.responses[0] as Record<string, unknown> | null;
+    if (!entry || entry.source !== "sci" || !("response" in entry))
+      invalidSciResponse();
+    return extractRawItems(entry.response);
   }
 
-  if (Array.isArray(cliJson)) {
-    return cliJson.filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object"));
+  for (const key of [
+    "data",
+    "results",
+    "records",
+    "matches",
+    "chunks",
+    "items",
+  ]) {
+    if (Array.isArray(root[key])) return extractRawItems(root[key]);
   }
+  return invalidSciResponse();
+}
 
-  for (const key of ["data", "results", "records", "matches", "chunks", "items"]) {
-    const candidate = root[key];
-    if (Array.isArray(candidate)) {
-      return candidate.filter(
-        (x): x is Record<string, unknown> => Boolean(x && typeof x === "object"),
-      );
-    }
+export function assertSciCliResponse(value: unknown, dryRun: boolean): void {
+  if (!dryRun) {
+    extractRawItems(value);
+    return;
   }
-
-  return [];
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    invalidSciResponse();
+  const root = value as Record<string, unknown>;
+  if (
+    root.dryRun !== true ||
+    root.success === false ||
+    root.error != null ||
+    !Array.isArray(root.requests) ||
+    root.requests.length !== 1
+  ) {
+    invalidSciResponse();
+  }
+  const entry = root.requests[0] as Record<string, unknown> | null;
+  const request = entry?.request as Record<string, unknown> | undefined;
+  const body = request?.body as Record<string, unknown> | undefined;
+  if (
+    entry?.source !== "sci" ||
+    request?.method !== "POST" ||
+    typeof request.url !== "string" ||
+    typeof body?.query !== "string"
+  ) {
+    invalidSciResponse();
+  }
 }
 
 function pickString(
@@ -115,25 +200,7 @@ function parseSourceCitation(rawSource: string): {
     citationLabel = trimmed;
   }
 
-  let doi: string | null = null;
-  if (sourceUrl) {
-    let urlForDoi = sourceUrl;
-    try {
-      urlForDoi = decodeURIComponent(sourceUrl);
-    } catch {
-      urlForDoi = sourceUrl;
-    }
-    const urlDoiMatch = urlForDoi.match(DOI_RE);
-    if (urlDoiMatch?.[1]) {
-      doi = cleanDoi(urlDoiMatch[1]);
-    }
-  }
-  if (!doi && citationLabel) {
-    const labelDoiMatch = citationLabel.match(DOI_RE);
-    if (labelDoiMatch?.[1]) {
-      doi = cleanDoi(labelDoiMatch[1]);
-    }
-  }
+  const doi = normalizeDoi(sourceUrl) ?? extractCitationDoi(citationLabel);
 
   let title: string | null = null;
   let journal: string | null = null;
@@ -226,12 +293,10 @@ export function collectAndNormalizeHits(
       const date =
         typeof dateVal === "string" || typeof dateVal === "number" ? dateVal : null;
 
-      let doi = pickString(item, metaRaw, ["doi", "DOI"]) ?? parsedSource?.doi ?? null;
-      if (!doi && !parsedSource?.sourceUrl) {
-        const doiMatch = text.match(DOI_RE);
-        if (doiMatch?.[1]) doi = doiMatch[1];
-      }
-      if (doi) doi = cleanDoi(doi);
+      const doi =
+        normalizeDoi(pickString(item, metaRaw, ["doi", "DOI"])) ??
+        parsedSource?.doi ??
+        normalizeDoi(sourceUrl);
 
       const score = pickScore(item);
       const siCueMatches = detectSiCues(`${title ?? ""}\n${text}`);

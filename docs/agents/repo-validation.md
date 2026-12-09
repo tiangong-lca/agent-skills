@@ -36,8 +36,8 @@ checkPaths:
   - scripts/docpact
   - scripts/docpact-gate.sh
   - scripts/install-git-hooks.sh
-lastReviewedAt: 2026-12-08
-lastReviewedCommit: c79cdbe7f7c59c65444cd9370026e0a8800a6e4e
+lastReviewedAt: 2026-12-09
+lastReviewedCommit: 718d6a2c2fbadc658d7c3ef6899dc49dd53a3d0e
 lastReviewedNote: "Skills #183 added lca-sci-search (native Node TS wrapper over @tiangong-ai/cli restricted to --sources sci with Windows Node/.cmd shim resolution), updated validate-skills/marketplace/README/AGENTS/repo-architecture/repo-validation, and verified tests on Node 24 & 25. Skills #181 64 MiB default maxBuffer (#165 inherited stdio), standalone launcher bundles across all 16 CLI-wrapper skills, validate-skills.yml triggers, openai.yaml metadata, refreshed env docs, and validator/wrapper regression tests (test/standalone-skill-scripts.test.mjs, test/validate-skills.test.mjs) remain preserved."
 related:
   - AGENTS.md
@@ -191,3 +191,9 @@ Skills #159 extends copied-entry tests to the explicit CLI-managed mode with no 
 Review the import, curated-import and source-development instructions against an allowed scoped unit process, a restricted local-comparison background with supporting objects, unresolved mass-only scientific evidence and a project-specific geographic requirement. Check that local-only status reaches Process/Flow/Source/Model handoffs, unclear permission stays unresolved, and approved material still follows native validation and explicit write authorization.
 
 The public-task reference also covers protocol-detected interaction/semantic draft preparation. Check its draft examples against the selected runtime's published schemas, the returned `prepared_task_input.value` handoff, ordered question/answer registration and separate semantic/approval stages. A 0.1.19 task retains the original strict descriptor path. Scientific repair guidance requires its own exposed protocol and current task-start lane, trusted deployment diagnostic and public owner contract. A default upgrade cannot replace an existing task's runtime or attempts.
+
+## LCA SCI retrieval regression coverage
+
+Run `node --test test/lca-sci-search.test.mjs test/lca-sci-search-regressions.test.mjs` for SCI payload, evidence identity, caller context and safe Windows dispatch changes. The tests use constructed child environments and synthetic credentials. Regression cases cover valid empty results versus provider errors, dry-run plan separation, ASCII-only DOI identity across query batches, distinct paragraph retention, Unicode and Wiley SICI suffixes, literal percent escapes, DOI URL decoding exactly once, source metadata fidelity, raw-input conflicts and preserved workspace refusal codes.
+
+Set `TIANGONG_AI_CLI_SMOKE_ENTRY` to an already prepared public `tiangong-ai` JavaScript entry when running the same suites to include the real CLI dry-run contract. The smoke supplies a synthetic key, performs no search POST, and uses the public JavaScript executable on every supported host. Without that explicit entry, only this optional local smoke is skipped.
