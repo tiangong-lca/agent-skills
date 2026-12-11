@@ -36,9 +36,9 @@ checkPaths:
   - scripts/sync-tidas-public-rules.mjs
   - package.json
   - pnpm-lock.yaml
-lastReviewedAt: 2026-12-08
-lastReviewedCommit: 718d6a2c2fbadc658d7c3ef6899dc49dd53a3d0e
-lastReviewedNote: "Skills #185 added lca-evidence-harvest (read-only, consumer-agnostic 5-stage multi-channel evidence harvesting with --max-total-sec mirror cap and patent CLI preflight guidance, visual PDF/complex-.docx table QA, commercial-DB quarantine, and standardized evidence/{sources,chunks,conflicts}.jsonl + evidence-summary.md bundle) with loose optional reference in source-evidence-dataset-development, marketplace.json, validate-skills.mjs (28 skills), tests, and governed docs. Skills #183 lca-sci-search and Skills #181 standalone launcher bundles/contracts remain preserved."
+lastReviewedAt: 2026-12-11
+lastReviewedCommit: a05374601996eba738e6c69b3128920b3f03a82c
+lastReviewedNote: "Skills #185 added lca-evidence-harvest (read-only, consumer-agnostic 5-stage multi-channel evidence harvesting with --max-total-sec mirror cap and patent CLI preflight guidance, visual PDF/complex-.docx table QA, commercial-DB quarantine, and standardized evidence/{sources,chunks,conflicts}.jsonl + evidence-summary.md bundle) with loose optional reference in source-evidence-dataset-development, marketplace.json, validate-skills.mjs (28 skills), tests, and governed docs; merged #188 main keeping Skills #187/#188 lca-sci-search caller-CWD/DOI/raw-input regression coverage, Skills #183, and Skills #181 standalone launcher bundles/contracts preserved."
 related:
   - AGENTS.md
   - .docpact/config.yaml
@@ -86,7 +86,7 @@ Remote authentication follows the same boundary. Skills may invoke `auth status`
 
 Official Production's public profile is owned and bundled by the CLI, not copied into Skills. A first install needs human browser login, not dashboard/client-ID setup. Complete custom environments and explicitly targeted headless tokens remain separate. The flow/process/lifecyclemodel hybrid-search packages bundle the root launcher byte-for-byte at their own `scripts/lib/cli-launcher.mjs` so copied individual installations do not import outside their package. The installed-consumer tests check bundle equality, missing-command guidance and offline setup help, real installed native help and validation, no local checkout/session creation, and rejection of retired search flags.
 
-If a Foundry/source-evidence workflow needs an external Tiangong KB research skill, consume it with `npx skills` at runtime and record the resolved upstream ref in the task workspace. Do not copy the external skill package into this repository unless ownership is intentionally transferred. An LCA-specific SCI-only wrapper (`lca-sci-search`, native Node TypeScript calling `@tiangong-ai/cli` with `--sources sci` only) lives here to support Process/Reference Flow LCI retrieval without mirroring generic `tiangong-kb-*` skills.
+If a Foundry/source-evidence workflow needs an external Tiangong KB research skill, consume it with `npx skills` at runtime and record the resolved upstream ref in the task workspace. Do not copy the external skill package into this repository unless ownership is intentionally transferred. An LCA-specific SCI-only wrapper (`lca-sci-search`, native Node TypeScript calling `@tiangong-ai/cli` with `--sources sci` only) lives here to support Process/Reference Flow LCI retrieval without mirroring generic `tiangong-kb-*` skills. Its temporary request files retain the caller working directory so the CLI enforces current research workspace restrictions. Live SCI payloads and dry-run plans are validated before reporting success. DOI identity comes from article metadata or source citations, with ASCII-only folding after extraction, one URL-path decode for DOI URLs, and literal bare DOI suffix preservation. Raw `--input` query settings are supplied in the payload, with conflicting query-tuning flags rejected explicitly.
 
 Current-account dataset review is owned here only as a skill package and wrapper contract. Its durable runtime behavior belongs in public `tiangong-lca` CLI commands such as typed dataset validation, explicit patch, distinct create/save, and Model graph export.
 

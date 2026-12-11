@@ -36,9 +36,9 @@ checkPaths:
   - scripts/docpact
   - scripts/docpact-gate.sh
   - scripts/install-git-hooks.sh
-lastReviewedAt: 2026-12-08
-lastReviewedCommit: 718d6a2c2fbadc658d7c3ef6899dc49dd53a3d0e
-lastReviewedNote: "Skills #185 added lca-evidence-harvest (read-only, consumer-agnostic 5-stage multi-channel evidence harvesting with --max-total-sec mirror cap and patent CLI preflight guidance, visual PDF/complex-.docx table QA, commercial-DB quarantine, and standardized evidence/{sources,chunks,conflicts}.jsonl + evidence-summary.md bundle) with loose optional reference in source-evidence-dataset-development, marketplace.json, validate-skills.mjs (28 skills), tests, and governed docs. Skills #183 lca-sci-search and Skills #181 standalone launcher bundles/contracts, validate-skills.yml triggers, openai.yaml metadata, refreshed env docs, and validator/wrapper regression tests (test/standalone-skill-scripts.test.mjs, test/validate-skills.test.mjs) remain preserved."
+lastReviewedAt: 2026-12-11
+lastReviewedCommit: a05374601996eba738e6c69b3128920b3f03a82c
+lastReviewedNote: "Skills #185 added lca-evidence-harvest (read-only, consumer-agnostic 5-stage multi-channel evidence harvesting with --max-total-sec mirror cap and patent CLI preflight guidance, visual PDF/complex-.docx table QA, commercial-DB quarantine, and standardized evidence/{sources,chunks,conflicts}.jsonl + evidence-summary.md bundle) with loose optional reference in source-evidence-dataset-development, marketplace.json, validate-skills.mjs (28 skills), tests, and governed docs; merged #188 main keeping Skills #187/#188 lca-sci-search caller-CWD/DOI/raw-input regression coverage (test/lca-sci-search.test.mjs, test/lca-sci-search-regressions.test.mjs), Skills #183, and Skills #181 standalone launcher bundles/contracts preserved."
 related:
   - AGENTS.md
   - .docpact/config.yaml
@@ -191,3 +191,9 @@ Skills #159 extends copied-entry tests to the explicit CLI-managed mode with no 
 Review the import, curated-import and source-development instructions against an allowed scoped unit process, a restricted local-comparison background with supporting objects, unresolved mass-only scientific evidence and a project-specific geographic requirement. Check that local-only status reaches Process/Flow/Source/Model handoffs, unclear permission stays unresolved, and approved material still follows native validation and explicit write authorization.
 
 The public-task reference also covers protocol-detected interaction/semantic draft preparation. Check its draft examples against the selected runtime's published schemas, the returned `prepared_task_input.value` handoff, ordered question/answer registration and separate semantic/approval stages. A 0.1.19 task retains the original strict descriptor path. Scientific repair guidance requires its own exposed protocol and current task-start lane, trusted deployment diagnostic and public owner contract. A default upgrade cannot replace an existing task's runtime or attempts.
+
+## LCA SCI retrieval regression coverage
+
+Run `node --test test/lca-sci-search.test.mjs test/lca-sci-search-regressions.test.mjs` for SCI payload, evidence identity, caller context and safe Windows dispatch changes. The tests use constructed child environments and synthetic credentials. Regression cases cover valid empty results versus provider errors, dry-run plan separation, ASCII-only DOI identity across query batches, distinct paragraph retention, Unicode and Wiley SICI suffixes, literal percent escapes, DOI URL decoding exactly once, source metadata fidelity, raw-input conflicts and preserved workspace refusal codes.
+
+Set `TIANGONG_AI_CLI_SMOKE_ENTRY` to an already prepared public `tiangong-ai` JavaScript entry when running the same suites to include the real CLI dry-run contract. The smoke supplies a synthetic key, performs no search POST, and uses the public JavaScript executable on every supported host. Without that explicit entry, only this optional local smoke is skipped.

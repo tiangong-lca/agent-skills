@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { chmod, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -9,13 +9,14 @@ import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT_PATH = path.join(REPO_ROOT, "lca-sci-search", "scripts", "run-lca-sci-search.ts");
-const WORKSPACE_AI_CLI_MAIN = "/Users/jing/projects/ai-workspace/cli-toolkit/dist/main.js";
+const TEST_ENV = { PATH: path.dirname(process.execPath) };
+const AI_CLI_SMOKE_ENTRY = process.env.TIANGONG_AI_CLI_SMOKE_ENTRY;
 
 function runSciScript(args, options = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [SCRIPT_PATH, ...args], {
       cwd: options.cwd ?? REPO_ROOT,
-      env: options.env ?? process.env,
+      env: options.env ?? TEST_ENV,
       stdio: ["ignore", "pipe", "pipe"],
       shell: false,
     });
@@ -123,7 +124,7 @@ test("Rejects disallowed KB sources (patent, report, esg, textbook, edu, course,
     for (const badSource of ["patent", "report", "esg", "textbook", "edu", "course", "all"]) {
       const res = await runSciScript(
         ["--query", "cement", "--sources", badSource, "--ai-cli-bin", fakeCli, "--json"],
-        { env: { ...process.env, FAKE_CAPTURE_DIR: captureDir } },
+        { env: { ...TEST_ENV, FAKE_CAPTURE_DIR: captureDir } },
       );
       assert.equal(res.code, 2, `Expected exit 2 for source=${badSource}`);
       const errJson = JSON.parse(res.stderr);
@@ -177,7 +178,7 @@ test("Single and multi-query batch forwards SCI filters, deduplicates hits, extr
       ],
       {
         env: {
-          ...process.env,
+          ...TEST_ENV,
           FAKE_CAPTURE_DIR: captureDir,
           TIANGONG_SCI_APIKEY: "secret-test-key-9999",
         },
@@ -263,7 +264,7 @@ test("Credential hygiene: rejects embedded secrets, enforces chmod-600 env-file,
     await chmod(envFile, 0o600);
     const okRes = await runSciScript(
       ["--query", "clinker", "--env-file", envFile, "--ai-cli-bin", fakeCli, "--json"],
-      { env: { ...process.env, FAKE_CAPTURE_DIR: captureDir } },
+      { env: { ...TEST_ENV, FAKE_CAPTURE_DIR: captureDir } },
     );
     assert.equal(okRes.code, 0, okRes.stderr);
     assert.doesNotMatch(okRes.stdout + okRes.stderr, new RegExp(secret));
@@ -272,7 +273,7 @@ test("Credential hygiene: rejects embedded secrets, enforces chmod-600 env-file,
   }
 });
 
-test("Runs cleanly even when invoked inside an ancestor .tiangong-research directory", async () => {
+test("Retains caller context inside an ancestor .tiangong-research directory", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "lca-sci-isolated-cwd-"));
   try {
     const { fakeCli, captureDir } = await createFakeTiangongAi(root);
@@ -284,15 +285,14 @@ test("Runs cleanly even when invoked inside an ancestor .tiangong-research direc
 
     const res = await runSciScript(
       ["--query", "clinker", "--ai-cli-bin", fakeCli, "--json"],
-      { cwd: workSubdir, env: { ...process.env, FAKE_CAPTURE_DIR: captureDir } },
+      { cwd: workSubdir, env: { ...TEST_ENV, FAKE_CAPTURE_DIR: captureDir } },
     );
     assert.equal(res.code, 0, res.stderr);
     const calls = (await readFile(path.join(captureDir, "calls.jsonl"), "utf8"))
       .trim()
       .split("\n")
       .map((l) => JSON.parse(l));
-    assert.notEqual(calls[0].cwd, workSubdir);
-    assert.ok(path.basename(calls[0].cwd).startsWith("lca-sci-search-"));
+    assert.equal(await realpath(calls[0].cwd), await realpath(workSubdir));
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -319,7 +319,7 @@ test("High-concurrency parallel runs (10 simultaneous processes) isolate outputs
             sharedLog,
             "--json",
           ],
-          { env: { ...process.env, FAKE_CAPTURE_DIR: captureDir } },
+          { env: { ...TEST_ENV, FAKE_CAPTURE_DIR: captureDir } },
         );
         assert.equal(res.code, 0, `Process ${idx} failed: ${res.stderr}`);
         const parsed = JSON.parse(await readFile(outPath, "utf8"));
@@ -337,18 +337,12 @@ test("High-concurrency parallel runs (10 simultaneous processes) isolate outputs
 });
 
 test("Dry-run compatibility smoke with local @tiangong-ai/cli dist when present", async (t) => {
-  if (!existsSync(WORKSPACE_AI_CLI_MAIN)) {
-    t.skip("Local ai-workspace/cli-toolkit/dist/main.js not present");
+  if (!AI_CLI_SMOKE_ENTRY) {
+    t.skip("Set TIANGONG_AI_CLI_SMOKE_ENTRY to a prepared public tiangong-ai JavaScript entry");
     return;
   }
   const root = await mkdtemp(path.join(os.tmpdir(), "lca-sci-realcli-"));
   try {
-    const wrapper = path.join(root, "tiangong-ai-local");
-    await writeFile(
-      wrapper,
-      `#!/usr/bin/env bash\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(WORKSPACE_AI_CLI_MAIN)} "$@"\n`,
-      { mode: 0o755 },
-    );
     const res = await runSciScript(
       [
         "--query",
@@ -357,11 +351,11 @@ test("Dry-run compatibility smoke with local @tiangong-ai/cli dist when present"
         "2020-01-01",
         "--dry-run",
         "--ai-cli-bin",
-        wrapper,
+        AI_CLI_SMOKE_ENTRY,
         "--json",
       ],
       {
-        env: { ...process.env, TIANGONG_SCI_APIKEY: "dry-run-dummy-key-0000" },
+        env: { ...TEST_ENV, TIANGONG_SCI_APIKEY: "dry-run-dummy-key-0000" },
       },
     );
     assert.equal(res.code, 0, res.stderr + res.stdout);
@@ -404,7 +398,7 @@ console.log(JSON.stringify([
 
     const res = await runSciScript(
       ["--query", "lithium hydroxide causticization", "--ai-cli-bin", fakeCli, "--json"],
-      { env: { ...process.env, TIANGONG_SCI_APIKEY: "test-key-0000" } },
+      { env: { ...TEST_ENV, TIANGONG_SCI_APIKEY: "test-key-0000" } },
     );
     assert.equal(res.code, 0, res.stderr + res.stdout);
     const parsed = JSON.parse(res.stdout);

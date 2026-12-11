@@ -19,12 +19,13 @@ Start from the Reference Flow / Process context (product name, functional unit, 
 
 - Run a single targeted query or pass multiple `--query` flags / a `--queries-file` batch (for example English + Chinese terms, industrial synonyms, and process routes) in one call.
 - Use `--ext-k` (default `2`) to inspect surrounding context around matched chunks, and keep metadata enabled (default `--get-meta`) for DOI, journal, and publication date traceability.
+- With `--input`, put `filter`, `datefilter`, `topK`, `extK`, and `getMeta` in the raw payload. Combining `--input` with `--journal`, `--date-from`, `--date-to`, `--top-k`, `--ext-k`, `--get-meta`, or `--no-get-meta` returns an argument error.
 - Narrow by journal (`--journal`) or publication window (`--date-from YYYY-MM-DD`, `--date-to YYYY-MM-DD`) when recent or sector-specific LCI literature is needed.
 
 ## Credentials and Concurrency Safety
 
 - Provide credentials strictly via environment variables (`TIANGONG_SCI_APIKEY` or `TIANGONG_AI_APIKEY`) or an owner-only (`chmod 600`) non-symlink `--env-file`. Never place credentials inside JSON payloads or command arguments.
-- For concurrent tasks, pass distinct per-task `--output <abs-path>` and optional `--log-file <abs-path>` paths; each CLI invocation uses an isolated temporary working directory and atomic file writes.
+- For concurrent tasks, pass distinct per-task `--output <abs-path>` and optional `--log-file <abs-path>` paths; each CLI invocation uses an isolated temporary request file and atomic output writes. The CLI retains the caller working directory and enforces its research workspace restrictions. Follow the managed workspace entry when the CLI refuses standalone search.
 
 ## CLI Usage
 
@@ -61,9 +62,9 @@ node "$SKILL_DIR/scripts/run-lca-sci-search.ts" \
 
 The JSON output (`lca-sci-search.v1`) provides:
 
-- `uniqueDois`: deduplicated DOIs discovered across queries.
+- `uniqueDois`: deduplicated DOIs from article metadata, citations, and source URLs. ASCII A–Z is folded to lowercase after extraction, and non-ASCII characters retain their identity. Source URLs and metadata retain their original values.
 - `siCandidateDois`: DOIs whose snippets/titles mention Supporting Information, supplementary tables/data, Figshare, Zenodo, or appendices — useful signals when deciding whether to retrieve SI attachments.
-- `hits`: deduplicated chunks with `doi`, `title`, `journal`, `date`, `score`, `text`, `matchedQueries`, `siCue`, and `siCueMatches`.
-- `queries`: per-query execution status, duration, and hit count.
+- `hits`: identical chunks for the same canonical DOI merge `matchedQueries`; distinct paragraphs remain separate. The article DOI comes from its metadata or source citation. Each hit contains `doi`, `title`, `journal`, `date`, `score`, `text`, `matchedQueries`, `siCue`, and `siCueMatches`.
+- `queries`: per-query execution status, duration, and hit count. Malformed source responses and source errors mark that query as failed. A valid empty result succeeds with zero hits. Dry runs validate and return SCI request plans without treating plans as literature hits.
 
 Exit codes: `0` when all queries succeed, `1` when one or more queries fail at execution, `2` on invalid arguments, disallowed KB sources, or credential-policy errors.

@@ -35,7 +35,7 @@ Usage:
 
 Options:
   --query <text>           Query text (repeatable for multilingual/synonym queries)
-  --input <file.json>      Raw sci_search JSON payload file (non-secret fields only)
+  --input <file.json>      Raw sci_search JSON payload (query settings belong in this file)
   --queries-file <file>    JSON array or JSONL of query strings or query spec objects
   --sources <src>          Only 'sci' is permitted (default: sci)
   --journal <name>         Filter by exact journal name (repeatable)
@@ -197,6 +197,7 @@ async function main(): Promise<void> {
 
   const cliQueries: string[] = [];
   const journals: string[] = [];
+  const queryOptionFlags: string[] = [];
   let inputFile: string | undefined;
   let queriesFile: string | undefined;
   let dateFrom: string | undefined;
@@ -218,6 +219,9 @@ async function main(): Promise<void> {
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
     const flag = arg.includes("=") ? arg.slice(0, arg.indexOf("=")) : arg;
+    if (["--journal", "--date-from", "--date-to", "--top-k", "--ext-k", "--get-meta", "--no-get-meta"].includes(flag)) {
+      queryOptionFlags.push(flag);
+    }
     if (flag === "--help" || flag === "-h") {
       printHelp();
       process.exitCode = 0;
@@ -282,6 +286,14 @@ async function main(): Promise<void> {
     } else {
       throw new SciPolicyError(`Unknown option: ${arg}`, "INVALID_ARGS", 2);
     }
+  }
+
+  if (inputFile && queryOptionFlags.length > 0) {
+    throw new SciPolicyError(
+      `--input cannot be combined with ${Array.from(new Set(queryOptionFlags)).join(", ")}; put those query settings in the raw JSON payload.`,
+      "RAW_INPUT_OPTION_CONFLICT",
+      2,
+    );
   }
 
   let effectiveEnv: NodeJS.ProcessEnv = { ...process.env };
@@ -361,8 +373,8 @@ async function main(): Promise<void> {
 
   for (const { item, res } of execResults) {
     if (res.ok && res.parsed !== undefined) {
-      successfulRuns.push({ query: item.payload.query, parsed: res.parsed });
-      const singleNorm = collectAndNormalizeHits([{ query: item.payload.query, parsed: res.parsed }]);
+      if (!dryRun) successfulRuns.push({ query: item.payload.query, parsed: res.parsed });
+      const singleNorm = dryRun ? { hits: [] } : collectAndNormalizeHits([{ query: item.payload.query, parsed: res.parsed }]);
       querySummaries.push({
         label: item.label,
         query: item.payload.query,

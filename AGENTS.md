@@ -43,9 +43,9 @@ checkPaths:
   - scripts/docpact
   - scripts/docpact-gate.sh
   - scripts/install-git-hooks.sh
-lastReviewedAt: 2026-12-08
-lastReviewedCommit: 718d6a2c2fbadc658d7c3ef6899dc49dd53a3d0e
-lastReviewedNote: "Skills #185 added lca-evidence-harvest (read-only, consumer-agnostic 5-stage multi-channel evidence harvesting with --max-total-sec mirror cap and patent CLI preflight guidance, visual PDF/complex-.docx table QA, commercial-DB quarantine, and standardized evidence/{sources,chunks,conflicts}.jsonl + evidence-summary.md bundle) with loose optional reference in source-evidence-dataset-development, marketplace.json, validate-skills.mjs (28 skills), tests, and governed docs. Skills #183 lca-sci-search and Skills #181 standalone launcher bundles/contracts remain preserved."
+lastReviewedAt: 2026-12-11
+lastReviewedCommit: a05374601996eba738e6c69b3128920b3f03a82c
+lastReviewedNote: "Skills #185 added lca-evidence-harvest (read-only, consumer-agnostic 5-stage multi-channel evidence harvesting with --max-total-sec mirror cap and patent CLI preflight guidance, visual PDF/complex-.docx table QA, commercial-DB quarantine, and standardized evidence/{sources,chunks,conflicts}.jsonl + evidence-summary.md bundle) with loose optional reference in source-evidence-dataset-development, marketplace.json, validate-skills.mjs (28 skills), tests, and governed docs; merged #188 main keeping Skills #187/#188 lca-sci-search caller-CWD/DOI/raw-input regression coverage, Skills #183, and Skills #181 standalone launcher bundles/contracts preserved."
 related:
   - .docpact/config.yaml
   - docs/agents/repo-architecture.md

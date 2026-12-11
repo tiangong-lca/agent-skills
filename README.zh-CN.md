@@ -20,8 +20,8 @@ checkPaths:
   - scripts/validate-skills.mjs
   - "*/SKILL.md"
   - "*/scripts/**"
-lastReviewedAt: 2026-12-08
-lastReviewedCommit: "718d6a2c2fbadc658d7c3ef6899dc49dd53a3d0e"
+lastReviewedAt: 2026-12-11
+lastReviewedCommit: "a05374601996eba738e6c69b3128920b3f03a82c"
 lastReviewedNote: "补充 lca-evidence-harvest 消费端无关的 5 阶段只读证据采收工作流及与下游技能的松耦合说明（#185）。"
 ---
 
