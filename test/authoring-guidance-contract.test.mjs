@@ -17,6 +17,7 @@ const scannedSkillDirs = [
   'tiangong-lca-remote-ops',
   'external-dataset-curated-import',
   'source-evidence-dataset-development',
+  'lca-evidence-harvest',
   'dataset-fusion',
   'full-context-localization',
 ];

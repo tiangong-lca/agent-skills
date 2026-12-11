@@ -20,9 +20,9 @@ checkPaths:
   - scripts/validate-skills.mjs
   - "*/SKILL.md"
   - "*/scripts/**"
-lastReviewedAt: 2026-12-06
-lastReviewedCommit: "985278ef274c44283d2751d1c45a89cd7259c2e2"
-lastReviewedNote: "Documented dataset-fusion and full-context-localization specialized workflows alongside existing PATH CLI, OAuth, and Foundry contracts (#178)."
+lastReviewedAt: 2026-12-11
+lastReviewedCommit: "a05374601996eba738e6c69b3128920b3f03a82c"
+lastReviewedNote: "Documented lca-evidence-harvest consumer-agnostic 5-stage evidence harvesting and optional reuse by source-evidence-dataset-development (#185)."
 ---
 
 # Tiangong LCA Skills
@@ -125,6 +125,7 @@ The ordinary entry uses the environment-configured managed `tiangong-foundry` th
 The existing skills retain their independent uses:
 
 - `$external-dataset-curated-import`: BAFU, USLCI, and other structured LCA package imports through CLI conversion, canonical validation, evidence-led review and separate authorized create/save/review.
+- `$lca-evidence-harvest`: strictly read-only, consumer-agnostic 5-stage multi-channel LCA evidence harvesting (parallel `$lca-sci-search`, regulatory/web search, patents, SI/Figshare, external `web-resource-acquire`), Tier-2 PNG visual table QA, Version of Record gating, commercial-DB `LOCAL_COMPARISON_ONLY` quarantine, and verbatim basis packaging into `evidence/{sources,chunks,conflicts}.jsonl` and `evidence-summary.md`.
 - `$source-evidence-dataset-development`: evidence-driven data creation or update from PDFs, Word files, URLs, APIs, reports, database references, or scientific literature.
 - `$dataset-rls-maintenance`: current-user RLS-scoped cleanup, delete/retire, reference repair, and redo planning for previously imported rows; orchestrates CLI maintenance plans and readback verification without private database access.
 - `$dataset-fusion`: end-to-end fusion quality assessment (`D1`–`D9`), isolated openLCA IPC benchmarking, offline pre-write admission and simulation, OAuth-safe progressive CLI writes/deletions, and 120-row bit-exact readback; delegates read-only analysis to Foundry helpers (`foundry/reports/_fusion_lib` via `foundry/reports/run.sh`) and all mutations to public CLI commands.

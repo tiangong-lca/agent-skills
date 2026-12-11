@@ -36,9 +36,9 @@ checkPaths:
   - scripts/sync-tidas-public-rules.mjs
   - package.json
   - pnpm-lock.yaml
-lastReviewedAt: 2026-12-09
-lastReviewedCommit: 718d6a2c2fbadc658d7c3ef6899dc49dd53a3d0e
-lastReviewedNote: "Skills #183 added lca-sci-search (native Node TS wrapper over @tiangong-ai/cli restricted to --sources sci with Windows Node/.cmd shim resolution), updated validate-skills/marketplace/README/AGENTS/repo-architecture/repo-validation, and verified tests on Node 24 & 25. Skills #181 64 MiB default maxBuffer (#165 inherited stdio), standalone launcher bundles across all 16 CLI-wrapper skills, validate-skills.yml triggers, openai.yaml metadata, refreshed env docs, and validator/wrapper regression tests remain preserved."
+lastReviewedAt: 2026-12-11
+lastReviewedCommit: a05374601996eba738e6c69b3128920b3f03a82c
+lastReviewedNote: "Skills #185 added lca-evidence-harvest (read-only, consumer-agnostic 5-stage multi-channel evidence harvesting with --max-total-sec mirror cap and patent CLI preflight guidance, visual PDF/complex-.docx table QA, commercial-DB quarantine, and standardized evidence/{sources,chunks,conflicts}.jsonl + evidence-summary.md bundle) with loose optional reference in source-evidence-dataset-development, marketplace.json, validate-skills.mjs (28 skills), tests, and governed docs; merged #188 main keeping Skills #187/#188 lca-sci-search caller-CWD/DOI/raw-input regression coverage, Skills #183, and Skills #181 standalone launcher bundles/contracts preserved."
 related:
   - AGENTS.md
   - .docpact/config.yaml
@@ -64,6 +64,7 @@ related:
 
 Top-level Foundry and batch workflow skills are allowed in this repository when they only encode workflow order, verification gates, and routing:
 
+- `lca-evidence-harvest` (read-only, consumer-agnostic 5-stage evidence harvesting emitting `evidence/{sources,chunks,conflicts}.jsonl` and `evidence-summary.md` without database writes, downstream modeling decisions, or external package vendoring)
 - `external-dataset-curated-import`
 - `source-evidence-dataset-development`
 - `dataset-rls-maintenance`
