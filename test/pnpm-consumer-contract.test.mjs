@@ -219,7 +219,7 @@ test('validation CI installs the exact CLI checkout through frozen pnpm only', (
 });
 
 test('CI prepares the source CLI only for consuming contract or unsharded jobs', async () => {
-  const workflow = read('.github/workflows/validate-skills.yml');
+  const workflow = read('.github/workflows/validate-skills.yml').replaceAll('\r\n', '\n');
   const steps = workflow.split(/(?=^      - name: )/mu);
   const guard = "if: ${{ !matrix.shard || matrix.shard == 'contracts' }}";
   for (const name of ['Checkout tiangong-lca-cli', 'Install and build CLI', 'Qualify the pinned CLI test fixture']) {
