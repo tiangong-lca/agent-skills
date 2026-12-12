@@ -218,6 +218,36 @@ test('validation CI installs the exact CLI checkout through frozen pnpm only', (
   assert.doesNotMatch(fastLaneMatch[1], /\.github\/dependabot\.yml|\*\/assets\/\*/u, 'dependabot.yml and skill assets must run the full 4-platform matrix');
 });
 
+test('CI prepares the source CLI only for consuming contract or unsharded jobs', async () => {
+  const workflow = read('.github/workflows/validate-skills.yml').replaceAll('\r\n', '\n');
+  const steps = workflow.split(/(?=^      - name: )/mu);
+  const guard = "if: ${{ !matrix.shard || matrix.shard == 'contracts' }}";
+  for (const name of ['Checkout tiangong-lca-cli', 'Install and build CLI', 'Qualify the pinned CLI test fixture']) {
+    const matches = steps.filter((step) => step.startsWith(`      - name: ${name}\n`));
+    assert.equal(matches.length, 1, name);
+    assert.ok(matches[0].includes(guard), `${name} must only prepare a consumed fixture`);
+  }
+  const { selectWindowsShardFiles } = await import('../scripts/lib/ci-test-shard.mjs');
+  for (const [shard, file] of [
+    ['foundry-core', 'test/foundry-public-install.test.mjs'],
+    ['foundry-interaction', 'test/foundry-public-install-interaction.test.mjs'],
+    ['foundry-object-scope', 'test/foundry-public-install-object-scope.test.mjs'],
+  ]) {
+    assert.deepEqual(selectWindowsShardFiles(repoRoot, shard), [file]);
+    const testSource = read(file);
+    assert.match(testSource, /createFoundryPublicInstallHarness\(t\)/u);
+    assert.doesNotMatch(testSource, /\.ci\/tiangong-lca-cli|TIANGONG_LCA_CLI_CANDIDATE/u);
+  }
+  const harness = read('test/lib/foundry-public-install-harness.mjs');
+  assert.match(harness, /export const version = "0\.1\.15"/u);
+  assert.match(harness, /assert\.equal\(hash\(manifestBytes\), lock\.manifest_sha256\)/u);
+  assert.match(read('test/foundry-public-install.test.mjs'), /qualification.identity.cli.package_version, "0\.1\.24"/u);
+  assert.doesNotMatch(harness, /\.ci\/tiangong-lca-cli|TIANGONG_LCA_CLI_CANDIDATE/u);
+  const validate = steps.find((step) => step.startsWith('      - name: Validate skills\n'));
+  assert.ok(validate.includes(guard));
+  assert.match(validate, /TIANGONG_LCA_CLI_DIR:.*\.ci\/tiangong-lca-cli/u);
+});
+
 test('balanced Windows CI shards partition all repository tests without gaps or overlap', async () => {
   const { WINDOWS_SHARD_NAMES, discoverTestFiles, partitionWindowsTestShards } = await import(
     '../scripts/lib/ci-test-shard.mjs'

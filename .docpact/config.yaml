@@ -2,9 +2,9 @@ version: 1
 layout: repo
 # Current release proof, 2026-09-10: Skills #94 aligns wrappers and all three identical bundles to verified CLI 0.1.13 / cli-v0.1.13 / b5e209259d3bb06205b9af131b1c0edc3fba6da2, including its original permission-preserving POSIX bootstrap. The adjacent final Foundry 0.1.7 lock is byte-identical to the independently verified public release; the copied-entry native matrix proves the installed package.
 # Release proof, 2026-09-02: Skills #91 pins verified CLI 0.1.8 / b4701984b4a86fe4680fa5995d0a0b6753dbdfd6; all three bundled launchers must remain byte-identical to their root authority.
-lastReviewedAt: "2026-12-09"
-lastReviewedCommit: "718d6a2c2fbadc658d7c3ef6899dc49dd53a3d0e"
-lastReviewedNote: "Skills #183 added lca-sci-search (native Node TS wrapper over @tiangong-ai/cli restricted to --sources sci with Windows Node/.cmd shim resolution), updated validate-skills/marketplace/README/AGENTS/repo-architecture/repo-validation, and verified tests on Node 24 & 25. Skills #181 64 MiB default maxBuffer (#165 inherited stdio), standalone launcher bundles across all 16 CLI-wrapper skills, validate-skills.yml triggers, openai.yaml metadata, refreshed env docs, and validator/wrapper regression tests remain preserved."
+lastReviewedAt: "2026-12-12"
+lastReviewedCommit: "a05374601996eba738e6c69b3128920b3f03a82c"
+lastReviewedNote: "Skills #189: reviewed consuming-job-only CLI source fixture preparation and measured evidence; ownership, routes, coverage, required contracts and runtime authority remain unchanged."
 
 catalog:
   repos:

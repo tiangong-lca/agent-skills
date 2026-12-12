@@ -36,9 +36,9 @@ checkPaths:
   - scripts/sync-tidas-public-rules.mjs
   - package.json
   - pnpm-lock.yaml
-lastReviewedAt: 2026-12-09
-lastReviewedCommit: 718d6a2c2fbadc658d7c3ef6899dc49dd53a3d0e
-lastReviewedNote: "Skills #183 added lca-sci-search (native Node TS wrapper over @tiangong-ai/cli restricted to --sources sci with Windows Node/.cmd shim resolution), updated validate-skills/marketplace/README/AGENTS/repo-architecture/repo-validation, and verified tests on Node 24 & 25. Skills #181 64 MiB default maxBuffer (#165 inherited stdio), standalone launcher bundles across all 16 CLI-wrapper skills, validate-skills.yml triggers, openai.yaml metadata, refreshed env docs, and validator/wrapper regression tests remain preserved."
+lastReviewedAt: 2026-12-12
+lastReviewedCommit: a05374601996eba738e6c69b3128920b3f03a82c
+lastReviewedNote: "Skills #189: reviewed measured source-fixture preparation only for consuming contracts/unsharded jobs; all test files, copied public-runtime identity and cold-install checks, supported platforms, timeouts, runtime authority and assertions remain unchanged."
 related:
   - AGENTS.md
   - .docpact/config.yaml
@@ -166,3 +166,5 @@ The copied Foundry entry can explicitly select `TIANGONG_FOUNDRY_RUNTIME_CLI`, r
 Shared CLI and Foundry launchers preserve caller CWD. The outer host owns any different execution directory and its command-admission policy. Callers resolve file arguments to absolute paths while their original base is known. Local validation, conversion and extraction receive no Skill-added remote identity preflight. Existing task actions retain their executable, argv, CWD and original recovery bindings.
 
 The three import/source-development workflows classify selected material and supporting Process/Flow/Source/Model objects using applicable source permissions and the declared project scope before a remote handoff. A local-only decision carries through dependencies and prevents remote draft/authorization preparation for that scope. Specific geographic requirements come from the applicable project policy and source evidence.
+
+Source CI prepares the exact CLI 0.2.0 checkout only for `contracts` shards (or an unsharded fallback), which consume its qualification for repository validation. The three dedicated copied-Foundry suites keep their own independently locked published runtime, empty private caches and complete assertions. Their separate Foundry/CLI provenance never substitutes for source-fixture qualification. See the [measured fixture preparation evidence](repo-validation.md#measured-ci-fixture-preparation-skills-189).
