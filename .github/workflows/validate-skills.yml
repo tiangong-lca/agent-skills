@@ -130,6 +130,7 @@ jobs:
           persist-credentials: false
 
       - name: Checkout tiangong-lca-cli
+        if: ${{ !matrix.shard || matrix.shard == 'contracts' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -149,12 +150,14 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install and build CLI
+        if: ${{ !matrix.shard || matrix.shard == 'contracts' }}
         working-directory: .ci/tiangong-lca-cli
         run: |
           pnpm install --frozen-lockfile
           pnpm run build
 
       - name: Qualify the pinned CLI test fixture
+        if: ${{ !matrix.shard || matrix.shard == 'contracts' }}
         run: node scripts/qualify-ci-cli.mjs
 
       - name: Test Skills repository contracts
