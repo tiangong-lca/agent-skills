@@ -36,9 +36,9 @@ checkPaths:
   - scripts/sync-tidas-public-rules.mjs
   - package.json
   - pnpm-lock.yaml
-lastReviewedAt: 2026-12-11
-lastReviewedCommit: a05374601996eba738e6c69b3128920b3f03a82c
-lastReviewedNote: "Skills #185 added lca-evidence-harvest (read-only, consumer-agnostic 5-stage multi-channel evidence harvesting with --max-total-sec mirror cap and patent CLI preflight guidance, visual PDF/complex-.docx table QA, commercial-DB quarantine, and standardized evidence/{sources,chunks,conflicts}.jsonl + evidence-summary.md bundle) with loose optional reference in source-evidence-dataset-development, marketplace.json, validate-skills.mjs (28 skills), tests, and governed docs; merged #188 main keeping Skills #187/#188 lca-sci-search caller-CWD/DOI/raw-input regression coverage, Skills #183, and Skills #181 standalone launcher bundles/contracts preserved."
+lastReviewedAt: 2026-12-20
+lastReviewedCommit: 591908489615d5537df46392be7b5085fc47a489
+lastReviewedNote: "Skills #185 added lca-evidence-harvest (read-only, consumer-agnostic 5-stage multi-channel evidence harvesting with --max-total-sec mirror cap and patent CLI preflight guidance, visual PDF/complex-.docx table QA, commercial-DB quarantine, and standardized evidence/{sources,chunks,conflicts}.jsonl + evidence-summary.md bundle) with loose optional reference in source-evidence-dataset-development, marketplace.json, validate-skills.mjs (28 skills), tests, and governed docs; resolved main merge keeping Skills #193/#194 (MIT LICENSE), Skills #189/#190 (consuming-job-only CLI source fixture preparation), Skills #187/#188 lca-sci-search caller-CWD/DOI/raw-input regression coverage, Skills #183, and Skills #181 standalone launcher bundles/contracts preserved."
 related:
   - AGENTS.md
   - .docpact/config.yaml
@@ -167,3 +167,5 @@ The copied Foundry entry can explicitly select `TIANGONG_FOUNDRY_RUNTIME_CLI`, r
 Shared CLI and Foundry launchers preserve caller CWD. The outer host owns any different execution directory and its command-admission policy. Callers resolve file arguments to absolute paths while their original base is known. Local validation, conversion and extraction receive no Skill-added remote identity preflight. Existing task actions retain their executable, argv, CWD and original recovery bindings.
 
 The three import/source-development workflows classify selected material and supporting Process/Flow/Source/Model objects using applicable source permissions and the declared project scope before a remote handoff. A local-only decision carries through dependencies and prevents remote draft/authorization preparation for that scope. Specific geographic requirements come from the applicable project policy and source evidence.
+
+Source CI prepares the exact CLI 0.2.0 checkout only for `contracts` shards (or an unsharded fallback), which consume its qualification for repository validation. The three dedicated copied-Foundry suites keep their own independently locked published runtime, empty private caches and complete assertions. Their separate Foundry/CLI provenance never substitutes for source-fixture qualification. See the [measured fixture preparation evidence](repo-validation.md#measured-ci-fixture-preparation-skills-189).
