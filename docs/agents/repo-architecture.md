@@ -36,9 +36,9 @@ checkPaths:
   - scripts/sync-tidas-public-rules.mjs
   - package.json
   - pnpm-lock.yaml
-lastReviewedAt: 2026-12-12
-lastReviewedCommit: a05374601996eba738e6c69b3128920b3f03a82c
-lastReviewedNote: "Skills #189: reviewed measured source-fixture preparation only for consuming contracts/unsharded jobs; all test files, copied public-runtime identity and cold-install checks, supported platforms, timeouts, runtime authority and assertions remain unchanged."
+lastReviewedAt: 2026-12-20
+lastReviewedCommit: 591908489615d5537df46392be7b5085fc47a489
+lastReviewedNote: "Skills #185 added lca-evidence-harvest (read-only, consumer-agnostic 5-stage multi-channel evidence harvesting with --max-total-sec mirror cap and patent CLI preflight guidance, visual PDF/complex-.docx table QA, commercial-DB quarantine, and standardized evidence/{sources,chunks,conflicts}.jsonl + evidence-summary.md bundle) with loose optional reference in source-evidence-dataset-development, marketplace.json, validate-skills.mjs (28 skills), tests, and governed docs; resolved main merge keeping Skills #193/#194 (MIT LICENSE), Skills #189/#190 (consuming-job-only CLI source fixture preparation), Skills #187/#188 lca-sci-search caller-CWD/DOI/raw-input regression coverage, Skills #183, and Skills #181 standalone launcher bundles/contracts preserved."
 related:
   - AGENTS.md
   - .docpact/config.yaml
@@ -64,6 +64,7 @@ related:
 
 Top-level Foundry and batch workflow skills are allowed in this repository when they only encode workflow order, verification gates, and routing:
 
+- `lca-evidence-harvest` (read-only, consumer-agnostic 5-stage evidence harvesting emitting `evidence/{sources,chunks,conflicts}.jsonl` and `evidence-summary.md` without database writes, downstream modeling decisions, or external package vendoring)
 - `external-dataset-curated-import`
 - `source-evidence-dataset-development`
 - `dataset-rls-maintenance`

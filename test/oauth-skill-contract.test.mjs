@@ -15,6 +15,7 @@ const remoteSkillFiles = [
   'flow-governance-review/SKILL.md',
   'flow-hybrid-search/SKILL.md',
   'full-context-localization/SKILL.md',
+  'lca-evidence-harvest/SKILL.md',
   'lca-publish-executor/SKILL.md',
   'lifecycleinventory-review/SKILL.md',
   'lifecyclemodel-hybrid-search/SKILL.md',
@@ -73,6 +74,7 @@ test('headless and multi-account boundaries stay explicit', () => {
     'dataset-rls-maintenance/SKILL.md',
     'flow-governance-review/SKILL.md',
     'full-context-localization/SKILL.md',
+    'lca-evidence-harvest/SKILL.md',
     'tiangong-lca-remote-ops/SKILL.md',
   ]) {
     const text = read(relativePath);

@@ -63,6 +63,8 @@ npx skills use https://github.com/tiangong-ai/skills \
 
 `tiangong-kb-sci-search` searches only the `sci` channel. Keep report, patent, standard, official, web, and database evidence as separate channels.
 
+For multi-channel public LCA evidence harvesting, visual PDF table QA, and commercial-database `LOCAL_COMPARISON_ONLY` quarantine, you may optionally run the standalone read-only `$lca-evidence-harvest` skill upstream to gather `evidence/{sources,chunks,conflicts}.jsonl` and `evidence-summary.md`, then continue field-level extraction and modeling below.
+
 Before using the skill, record its resolved source and outputs in the caller working directory:
 
 ```text
@@ -81,6 +83,8 @@ Include the command, source repo, resolved `refs/heads/main` commit, skill name,
    - `evidence/chunks.jsonl`
    - `evidence/field-evidence.jsonl`
    - `evidence/conflicts.jsonl`
+
+   If an upstream `$lca-evidence-harvest` run has already produced verified `evidence/{sources,chunks,conflicts}.jsonl` and `evidence-summary.md` (with any `headed-queue.json` drained or scoped), reuse those retrieved sources/chunks/conflicts to populate `evidence/field-evidence.jsonl` and confirm admission boundaries before continuing to step 5.
 5. Inspect `dataset <type> contract` for the selected object schema, methodology and ruleset.
 6. Author candidate support, flow, process, and lifecyclemodel rows only from captured evidence or explicit proxy/waiver records.
 7. Validate each canonical document with `dataset <type> validate --input content.json`; read actual layers and perform evidence-led semantic review.
@@ -98,7 +102,7 @@ Stop when:
 
 - seed is not executable;
 - critical field evidence is absent or conflicting and no scoped proxy/waiver is allowed;
-- runtime evidence skill resolution is missing for SCI retrieval;
+- runtime evidence skill resolution (or an upstream `$lca-evidence-harvest` / `$lca-sci-search` provenance record) is missing for SCI retrieval;
 - a row would require invented units, amounts, locations, years, sources, or classifications;
 - required validation or evidence review fails with no supported correction;
 - a remote write lacks explicit authorization, native preconditions or original-intent recovery.

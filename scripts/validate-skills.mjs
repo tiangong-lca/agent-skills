@@ -56,6 +56,7 @@ const defaultSkillNames = [
   "foundry-tidas-authoring",
   "foundry-tidas-import",
   "lca-sci-search",
+  "lca-evidence-harvest",
 ];
 
 const removedQuickValidatePattern = new RegExp(
