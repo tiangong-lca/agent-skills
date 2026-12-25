@@ -178,7 +178,7 @@ test('validation CI installs the exact CLI checkout through frozen pnpm only', (
   assert.match(workflow, /runtime: node@24\.19\.0/u);
   assert.match(workflow, /version: 11\.24\.0/u);
   assert.match(workflow, /install: false/u);
-  assert.match(workflow, /cache: true/u);
+  assert.match(workflow, /cache: (?:true|\$\{\{ runner\.environment == 'github-hosted' \}\})/u);
   assert.match(workflow, /pnpm install --frozen-lockfile/u);
   assert.match(workflow, /pnpm run build/u);
   assert.match(workflow, /node scripts\/qualify-ci-cli\.mjs/u);
