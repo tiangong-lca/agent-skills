@@ -75,8 +75,8 @@ jobs:
           HAS_FULL_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
         run: |
           set -euo pipefail
-          full_matrix='[{"os":"ubuntu-latest","arch":"x64","shard":"foundry-core","shard_label":"foundry-core"},{"os":"ubuntu-latest","arch":"x64","shard":"foundry-interaction","shard_label":"foundry-interaction"},{"os":"ubuntu-latest","arch":"x64","shard":"foundry-object-scope","shard_label":"foundry-object-scope"},{"os":"ubuntu-latest","arch":"x64","shard":"contracts","shard_label":"contracts"},{"os":"windows-latest","arch":"x64","shard":"foundry-core","shard_label":"foundry-core"},{"os":"windows-latest","arch":"x64","shard":"foundry-interaction","shard_label":"foundry-interaction"},{"os":"windows-latest","arch":"x64","shard":"foundry-object-scope","shard_label":"foundry-object-scope"},{"os":"windows-latest","arch":"x64","shard":"contracts","shard_label":"contracts"},{"os":"macos-latest","arch":"arm64","shard":"foundry-core","shard_label":"foundry-core"},{"os":"macos-latest","arch":"arm64","shard":"foundry-interaction","shard_label":"foundry-interaction"},{"os":"macos-latest","arch":"arm64","shard":"foundry-object-scope","shard_label":"foundry-object-scope"},{"os":"macos-latest","arch":"arm64","shard":"contracts","shard_label":"contracts"},{"os":"ubuntu-24.04-arm","arch":"arm64","shard":"foundry-core","shard_label":"foundry-core"},{"os":"ubuntu-24.04-arm","arch":"arm64","shard":"foundry-interaction","shard_label":"foundry-interaction"},{"os":"ubuntu-24.04-arm","arch":"arm64","shard":"foundry-object-scope","shard_label":"foundry-object-scope"},{"os":"ubuntu-24.04-arm","arch":"arm64","shard":"contracts","shard_label":"contracts"}]'
-          fast_matrix='[{"os":"ubuntu-latest","arch":"x64","shard":"foundry-core","shard_label":"foundry-core"},{"os":"ubuntu-latest","arch":"x64","shard":"foundry-interaction","shard_label":"foundry-interaction"},{"os":"ubuntu-latest","arch":"x64","shard":"foundry-object-scope","shard_label":"foundry-object-scope"},{"os":"ubuntu-latest","arch":"x64","shard":"contracts","shard_label":"contracts"}]'
+          full_matrix='[{"os":"ubuntu-latest","platform":"linux","arch":"x64","shard":"foundry-core","shard_label":"foundry-core"},{"os":"ubuntu-latest","platform":"linux","arch":"x64","shard":"foundry-interaction","shard_label":"foundry-interaction"},{"os":"ubuntu-latest","platform":"linux","arch":"x64","shard":"foundry-object-scope","shard_label":"foundry-object-scope"},{"os":"ubuntu-latest","platform":"linux","arch":"x64","shard":"contracts","shard_label":"contracts"},{"os":"windows-latest","platform":"win32","arch":"x64","shard":"foundry-core","shard_label":"foundry-core"},{"os":"windows-latest","platform":"win32","arch":"x64","shard":"foundry-interaction","shard_label":"foundry-interaction"},{"os":"windows-latest","platform":"win32","arch":"x64","shard":"foundry-object-scope","shard_label":"foundry-object-scope"},{"os":"windows-latest","platform":"win32","arch":"x64","shard":"contracts","shard_label":"contracts"},{"os":"macos-latest","platform":"darwin","arch":"arm64","shard":"foundry-core","shard_label":"foundry-core"},{"os":"macos-latest","platform":"darwin","arch":"arm64","shard":"foundry-interaction","shard_label":"foundry-interaction"},{"os":"macos-latest","platform":"darwin","arch":"arm64","shard":"foundry-object-scope","shard_label":"foundry-object-scope"},{"os":"macos-latest","platform":"darwin","arch":"arm64","shard":"contracts","shard_label":"contracts"},{"os":"ubuntu-24.04-arm","platform":"linux","arch":"arm64","shard":"foundry-core","shard_label":"foundry-core"},{"os":"ubuntu-24.04-arm","platform":"linux","arch":"arm64","shard":"foundry-interaction","shard_label":"foundry-interaction"},{"os":"ubuntu-24.04-arm","platform":"linux","arch":"arm64","shard":"foundry-object-scope","shard_label":"foundry-object-scope"},{"os":"ubuntu-24.04-arm","platform":"linux","arch":"arm64","shard":"contracts","shard_label":"contracts"}]'
+          fast_matrix='[{"os":"ubuntu-latest","platform":"linux","arch":"x64","shard":"foundry-core","shard_label":"foundry-core"},{"os":"ubuntu-latest","platform":"linux","arch":"x64","shard":"foundry-interaction","shard_label":"foundry-interaction"},{"os":"ubuntu-latest","platform":"linux","arch":"x64","shard":"foundry-object-scope","shard_label":"foundry-object-scope"},{"os":"ubuntu-latest","platform":"linux","arch":"x64","shard":"contracts","shard_label":"contracts"}]'
 
           emit() {
             echo "Skills CI lane: mode=$1 reason=$2"
@@ -118,7 +118,29 @@ jobs:
     needs: plan
     if: ${{ !inputs.windows_diagnostics }}
     name: validate (${{ matrix.os }} / ${{ matrix.arch }}${{ matrix.shard_label && format(' / {0}', matrix.shard_label) || '' }})
-    runs-on: ${{ matrix.os }}
+    # Route contracts shard to isolated local runners when enabled; keep foundry-* public
+    # unproxied bootstrap shards on GitHub-hosted runners (env -i downloads directly from GitHub).
+    runs-on: >-
+      ${{
+        (
+          matrix.shard == 'contracts' &&
+          github.repository == 'tiangong-lca/agent-skills' &&
+          github.repository_id == '1147358800' &&
+          github.repository_owner_id == '327771381' &&
+          github.actor != 'dependabot[bot]' &&
+          (
+            github.event_name == 'workflow_dispatch' ||
+            (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+            (
+              github.event_name == 'pull_request' &&
+              github.event.pull_request.head.repo.full_name == github.repository &&
+              github.event.pull_request.user.login != 'dependabot[bot]'
+            )
+          ) &&
+          contains(format(',{0},', vars.CI_LOCAL_PLATFORMS), format(',{0}-{1},', matrix.platform, matrix.arch))
+        ) && fromJSON(format('["self-hosted","tg-agent-skills-{0}-{1}","tg-run-{2}-{3}"]', matrix.platform, matrix.arch, github.run_id, github.run_attempt))
+        || matrix.os
+      }}
     strategy:
       fail-fast: false
       matrix:
@@ -144,7 +166,7 @@ jobs:
           version: 11.24.0
           runtime: node@24.19.0
           install: false
-          cache: true
+          cache: ${{ runner.environment == 'github-hosted' }}
 
       - name: Install Skills validation package
         run: pnpm install --frozen-lockfile
