@@ -36,9 +36,9 @@ checkPaths:
   - scripts/sync-tidas-public-rules.mjs
   - package.json
   - pnpm-lock.yaml
-lastReviewedAt: 2026-12-20
-lastReviewedCommit: 591908489615d5537df46392be7b5085fc47a489
-lastReviewedNote: "Skills #185 added lca-evidence-harvest (read-only, consumer-agnostic 5-stage multi-channel evidence harvesting with --max-total-sec mirror cap and patent CLI preflight guidance, visual PDF/complex-.docx table QA, commercial-DB quarantine, and standardized evidence/{sources,chunks,conflicts}.jsonl + evidence-summary.md bundle) with loose optional reference in source-evidence-dataset-development, marketplace.json, validate-skills.mjs (28 skills), tests, and governed docs; resolved main merge keeping Skills #193/#194 (MIT LICENSE), Skills #189/#190 (consuming-job-only CLI source fixture preparation), Skills #187/#188 lca-sci-search caller-CWD/DOI/raw-input regression coverage, Skills #183, and Skills #181 standalone launcher bundles/contracts preserved."
+lastReviewedAt: 2026-12-27
+lastReviewedCommit: c30bd82379532bfa70f6c9c92dd47821c560df84
+lastReviewedNote: "Reviewed opt-in darwin-arm64 CI_LOCAL_PLATFORMS routing across all macOS shards in validate-skills.yml; repository architecture remains unchanged."
 related:
   - AGENTS.md
   - .docpact/config.yaml
