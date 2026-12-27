@@ -123,7 +123,7 @@ jobs:
     runs-on: >-
       ${{
         (
-          matrix.shard == 'contracts' &&
+          (matrix.shard == 'contracts' || matrix.platform == 'darwin') &&
           github.repository == 'tiangong-lca/agent-skills' &&
           github.repository_id == '1147358800' &&
           github.repository_owner_id == '327771381' &&
