@@ -36,8 +36,8 @@ checkPaths:
   - scripts/docpact
   - scripts/docpact-gate.sh
   - scripts/install-git-hooks.sh
-lastReviewedAt: 2026-12-27
-lastReviewedCommit: c30bd82379532bfa70f6c9c92dd47821c560df84
+lastReviewedAt: "2026-12-28"
+lastReviewedCommit: "f988bfdc534312a5d559e2219390d9bc190b9e57"
 lastReviewedNote: "Reviewed opt-in darwin-arm64 CI_LOCAL_PLATFORMS routing across all macOS shards in validate-skills.yml; skill validation matrices and proof gates remain unchanged."
 related:
   - AGENTS.md
