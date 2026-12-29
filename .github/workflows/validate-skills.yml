@@ -118,12 +118,12 @@ jobs:
     needs: plan
     if: ${{ !inputs.windows_diagnostics }}
     name: validate (${{ matrix.os }} / ${{ matrix.arch }}${{ matrix.shard_label && format(' / {0}', matrix.shard_label) || '' }})
-    # Route contracts shard to isolated local runners when enabled; keep foundry-* public
-    # unproxied bootstrap shards on GitHub-hosted runners (env -i downloads directly from GitHub).
+    # Route contracts, darwin, and win32 shards to isolated local runners when enabled;
+    # keep linux foundry-* unproxied bootstrap shards on GitHub-hosted runners.
     runs-on: >-
       ${{
         (
-          (matrix.shard == 'contracts' || matrix.platform == 'darwin') &&
+          (matrix.shard == 'contracts' || matrix.platform == 'darwin' || matrix.platform == 'win32') &&
           github.repository == 'tiangong-lca/agent-skills' &&
           github.repository_id == '1147358800' &&
           github.repository_owner_id == '327771381' &&
@@ -187,6 +187,18 @@ jobs:
         env:
           FOUNDRY_INSTALL_PROOF_DIR: ${{ runner.temp }}/foundry-skill-install
         run: pnpm test
+
+      - name: Configure Windows system proxy for isolated Foundry bootstrap
+        if: runner.environment == 'self-hosted' && runner.os == 'Windows' && matrix.shard != 'contracts'
+        shell: pwsh
+        run: |
+          if ($env:HTTPS_PROXY) {
+            $proxy = ($env:HTTPS_PROXY -replace '^https?://', '').TrimEnd('/')
+            $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
+            New-ItemProperty -Path $key -Name ProxyEnable -Value 1 -PropertyType DWord -Force | Out-Null
+            New-ItemProperty -Path $key -Name ProxyServer -Value $proxy -PropertyType String -Force | Out-Null
+            New-ItemProperty -Path $key -Name ProxyOverride -Value 'localhost;127.0.0.1;<local>' -PropertyType String -Force | Out-Null
+          }
 
       - name: Test Skills repository contracts (balanced shard)
         if: ${{ matrix.shard }}
