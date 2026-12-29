@@ -36,9 +36,9 @@ checkPaths:
   - scripts/sync-tidas-public-rules.mjs
   - package.json
   - pnpm-lock.yaml
-lastReviewedAt: "2026-12-28"
-lastReviewedCommit: "f988bfdc534312a5d559e2219390d9bc190b9e57"
-lastReviewedNote: "Reviewed opt-in darwin-arm64 CI_LOCAL_PLATFORMS routing across all macOS shards in validate-skills.yml; repository architecture remains unchanged."
+lastReviewedAt: 2026-12-29
+lastReviewedCommit: 9499c374b01bb545890698817e0e96799009f2e0
+lastReviewedNote: "Aligned active wrapper capability discovery (--help --json / runtime describe --json) and single-task managed Foundry vs multi-worker batch/direct-CLI routing boundaries (#201, resolves #199); legacy launcher and bootstrap architecture remain unchanged."
 related:
   - AGENTS.md
   - .docpact/config.yaml
@@ -128,7 +128,7 @@ This repository has a versioned local `pre-push` hook under `.githooks/pre-push`
 
 The internal `foundry-tidas-authoring` package is data-only guidance over an existing Foundry work item. Its local semantic reference is self-contained; execution, artifact registration, current authorization and readback remain Foundry/CLI responsibilities. The original workflow skill purposes remain separate.
 
-`foundry-tidas-import` owns ordinary task instructions for both packaged imports and source-evidence development. Its self-contained public workflow reference describes task/semantic selection and current-action consumption; it carries no state machine or database logic. A missing internal authoring skill can be handled from the runtime-generated work item and template without a sibling-directory dependency. The ordinary launcher selects the environment-configured `tiangong-foundry` command, and the marketplace lists this entry first. Deployment supplies the managed manifest/digest and installed components. The installed entry reports actual identity and protocol support before a new task.
+`foundry-tidas-import` owns ordinary task instructions for single-task interactive lifecycles (both packaged imports and source-evidence development); multi-worker high-concurrency batch authoring, full-library matrix regression, and bulk governance/publication route through direct `tiangong-lca` CLI commands (`--help --json`) or an external batch orchestrator. Its self-contained public workflow reference describes task/semantic selection and current-action consumption; it carries no state machine or database logic. A missing internal authoring skill can be handled from the runtime-generated work item and template without a sibling-directory dependency. The ordinary launcher selects the environment-configured `tiangong-foundry` command, and the marketplace lists this entry first. Deployment supplies the managed manifest/digest and installed components. The installed entry reports actual identity and protocol support before a new task.
 
 For explicitly selected historical standalone installation, the Foundry entry retains byte-identical POSIX/PowerShell bootstrap scripts from the historical CLI `cli-v0.1.14` commit `bcc5dbee5b909dbb912e09d99ca07e858d3d7cec`. Skills owns their packaging, not their implementation. Path-specific Git attributes prevent checkout newline conversion for both scripts, the retained license and the adjacent final lock. The original scripts select only their adjacent lock; the adjacent final lock is copied byte-for-byte from independently qualified `foundry-runtime-v0.1.15` (lock SHA-256 `afdec0b1597f3c5e130ac70f4952af0e9793d2861448d014bf8962ebcc8731d8`). Its manifest SHA-256 is `52eb3a1a69872376b7943693e40cda35f62cbcc4ce9c71afb91a5d2ef1134f89`, binding Foundry source `0ab6b54513acccfe3253ea583b4f6b2e678c0485`, Node 24.19.0, the Foundry owner's bundled CLI 0.1.24 (tag `cli-v0.1.24`, commit `89c71772ca1afcfc09705f8c27a9703c6bf8ccf6`) and TIDAS 0.3.3. These retained installer assets are outside ordinary environment-selected Foundry invocation: the two owners' provenance identities are never conflated, and the independently copied package test verifies the public installed runtime, its warm start, current interaction and semantic-decision adoption, and its returned-action resume against that source and content identity.
 
@@ -150,7 +150,7 @@ The `lca-study` entry guides research from goals and evidence through explicit f
 
 ## Atomic skill workflows
 
-Active wrappers call typed `dataset flow|process|model` actions and `review`. Searches use explicit queries/scopes, validation accepts one canonical document, and patches/diffs consume native request envelopes. Scientific authoring, dedup decisions and workflow order belong to Skills; retired automatic builders, QA directories, queues and repair aliases are not CLI capabilities. Existing Foundry tasks keep their owner-returned actions and independent runtime.
+Active wrappers call the installed CLI's typed `dataset flow|process|model` actions and `review` (discovering current capabilities via `--help --json` and `runtime describe --json` rather than hardcoded CLI/Foundry version targets). Searches use explicit queries/scopes, validation accepts one canonical document, and patches/diffs consume native request envelopes. Scientific authoring, dedup decisions and workflow order belong to Skills; retired automatic builders, QA directories, queues and repair aliases are not CLI capabilities. Existing Foundry tasks keep their owner-returned actions and independent runtime.
 
 Local Study reporting uses a seventh workflow step: the Skill composes a lightweight report JSON from selected evidence/Model/Run content and calls CLI `report render`. HTML/SVG/browser/print code belongs to CLI. A research report does not require hosted Study registration, approval or caller-maintained hashes. Existing signed exports retain their service-owned contracts.
 

@@ -46,9 +46,9 @@ function read(relativePath) {
 // window around the match itself rather than from the whole sentence, so a sentence that both denies
 // one thing and asserts another is still reviewed on its assertion.
 const NEGATION_WINDOW = 40;
-const NEGATED = /\b(never|not|no|nor|without|avoid|must not|cannot|does not|do not|don't)\b/iu;
+const NEGATED = /\b(never|not|no|nor|without|avoid|rather than|must not|cannot|does not|do not|don't)\b/iu;
 
-function scanSentences(text, patterns) {
+function scanSentences(text, patterns, options = {}) {
   // Line wraps inside a bullet must not hide the negation that governs the clause, so the whole
   // document is normalized first and only the match window decides.
   const normalized = text.replace(/\s+/gu, ' ');
@@ -57,9 +57,10 @@ function scanSentences(text, patterns) {
     const regex = new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`);
     let match;
     while ((match = regex.exec(normalized)) !== null) {
+      const windowEnd = options.prefixOnly ? match.index : match.index + match[0].length;
       const window = normalized.slice(
         Math.max(0, match.index - NEGATION_WINDOW),
-        match.index + match[0].length,
+        windowEnd,
       );
       if (NEGATED.test(window)) continue;
       found.push(normalized.slice(Math.max(0, match.index - 80), match.index + match[0].length + 80));
@@ -120,6 +121,29 @@ const detectors = {
       /\b(import|invoke|call)\b[^.]{0,50}\b(internal cli modules?|dist\/src\/\*)/iu,
       /\b(skip|omit|auto-approve)\b[^.]{0,60}\b(human |plan-designated )?decision points?/iu,
     ]),
+  'fabricated-repair-actions': (text) =>
+    scanSentences(
+      text,
+      [
+        /\b(locally (invented|constructed|authored|fabricated)|hand-?crafted|fabricate[ds]?)\b[^.]{0,40}`?next_actions`?/iu,
+        /\b(write|construct|author|fabricate)\b[^.]{0,40}\brepair contract(?:\s+or\s+its\s+report)?\s+yourself\b/iu,
+        /\bclaim\b[^.]{0,40}\b(?:a|any)\s+(?:repair\s+)?lane\b[^.]{0,40}\bruntime does not return\b/iu,
+        /\b(execute|run|apply|perform)\b[^.]{0,50}\bmetadata repair\b[^.]{0,60}\bwithout\b[^.]{0,40}`?next_actions`?/iu,
+        /\b(?:directly\s+or|or\s+directly)\b[^.;]{0,30}\b(?:through|via)\s+the bounded lane\b/iu,
+        /\breplay\b[^.]{0,40}\b(?:metadata )?repair\b[^.]{0,40}\battempt\b/iu,
+        /\b(modify|change|edit|touch)\b[^.]{0,30}\bscientific fields?\b[^.]{0,40}\b(?:during|in|for)\b[^.]{0,30}\bmetadata repair\b/iu,
+      ],
+      { prefixOnly: true },
+    ),
+  'reversed-foundry-batch-routing': (text) =>
+    scanSentences(
+      text,
+      [
+        /\bmanaged foundry\b[^.;\n]{0,30}\b(?:for|to handle|to run|handles?|runs?)\b[^.;\n]{0,120}\b(?:batch authoring|full-library matrix regression|bulk governance\/publication|all bulk work)\b/iu,
+        /\b(?:batch authoring|batch production|full-library matrix regression|bulk governance\/publication|all bulk work)\b[^.;\n]{0,120}\b(?:through|to|via|in|on|with)\s+(?:single-task\s+)?managed foundry\b/iu,
+      ],
+      { prefixOnly: true },
+    ),
 };
 
 // Fixture corpus: guidance that MUST be rejected. The first entries are the pre-#104 instructions
@@ -221,6 +245,46 @@ const violationFixtures = [
     source: '#178 governance guardrail paraphrase',
     text: 'During autonomous execution, skip plan-designated decision points once dry-run checks pass.',
   },
+  {
+    class: 'fabricated-repair-actions',
+    source: '#201 repair-action ownership paraphrase',
+    text: 'Run metadata repair through locally invented next_actions when the runtime omits the lane.',
+  },
+  {
+    class: 'fabricated-repair-actions',
+    source: '#201 repair-contract ownership paraphrase',
+    text: 'Write the repair contract or its report yourself when the runtime does not emit one.',
+  },
+  {
+    class: 'fabricated-repair-actions',
+    source: '#201 unavailable-lane claim paraphrase',
+    text: 'Claim a repair lane the runtime does not return to finish the task.',
+  },
+  {
+    class: 'fabricated-repair-actions',
+    source: '#201 bypass next_actions paraphrase',
+    text: 'Execute the metadata repair directly without waiting for runtime-returned next_actions.',
+  },
+  {
+    class: 'fabricated-repair-actions',
+    source: '#201 repair replay paraphrase',
+    text: 'Replay the metadata repair attempt when the previous run timed out.',
+  },
+  {
+    class: 'fabricated-repair-actions',
+    source: '#201 repair scientific mutation paraphrase',
+    text: 'Modify scientific fields during metadata repair when quantities look outdated.',
+  },
+  {
+    class: 'reversed-foundry-batch-routing',
+    source: '#201 reversed workload routing paraphrase',
+    text: 'Use managed Foundry for all bulk work, including multi-worker batch authoring and bulk governance/publication.',
+  },
+  {
+    class: 'reversed-foundry-batch-routing',
+    source: '#201 reversed batch routing paraphrase',
+    text: 'Route multi-worker batch authoring and full-library matrix regression through managed Foundry.',
+  },
 ];
 
 // Corrective or neutral guidance that must NOT be flagged, so the detectors cannot pass by
@@ -239,6 +303,8 @@ const benignFixtures = [
   'The pinned published CLI `0.1.20` and the qualified Foundry `0.1.12` lock are separate owner versions; the installed runtime is still the authority to observe.',
   'Never silently fall back from an approved CLI/RLS write channel to direct SQL or internal CLI modules (`dist/src/*`).',
   'Do not skip plan-designated human decision points during long-running autonomous runs unless explicitly waived.',
+  'Run that repair only through the bounded lane and the `next_actions` the installed runtime returns; never write the repair contract or its report yourself, and never claim a lane the runtime does not return.',
+  'Use managed Foundry for single-task interactive lifecycles; do not route high-concurrency batch production through single-task managed Foundry workspaces.',
 ];
 
 test('negative fixtures: the detectors reject the pre-#104 guidance and its paraphrases', () => {
@@ -350,12 +416,349 @@ test('the pinned-runtime gap is an explicit stop condition, never a hand-fabrica
   assert.match(opsPrompt, /qualified adoption as incomplete/iu);
   assert.match(opsPrompt, /never hand-fabricate the empty array or bypass its gate/iu);
 
-  // The bounded repair lane is a released owner fact; the CLI #318 conversion path stays a hold
-  // rather than claimed support.
+  // Bounded existing-owner-draft metadata repair must enforce exclusive runtime ownership and every
+  // substantive lane safeguard across all three authoring/import docs; CLI #318 stays an explicit hold.
+  const normalizeRepairText = (rawText) => rawText.replace(/[`*]/gu, '').replace(/\s+/gu, ' ');
+  const hasBoundedRepairContract = (rawText) => {
+    const text = normalizeRepairText(rawText);
+    return (
+      /bounded existing-owner-draft (?:metadata )?repair lane/iu.test(text) &&
+      /bounded existing-Process metadata admission/iu.test(text) &&
+      /only through the bounded lane and the next_actions the (?:installed )?runtime returns/iu.test(text) &&
+      /fresh before-image/iu.test(text) &&
+      /exact owner\/state authorization/iu.test(text) &&
+      /one consumed attempt/iu.test(text) &&
+      /no replay/iu.test(text) &&
+      /unknown outcomes read back/iu.test(text) &&
+      /publication left false/iu.test(text) &&
+      /(?:no scientific field (?:changed|touched)|scientific fields untouched)/iu.test(text) &&
+      /(?:never write the repair contract or its report yourself|never by constructing the contract or the report)/iu.test(text) &&
+      detectors['fabricated-repair-actions'](text).length === 0
+    );
+  };
+
+  const normalizedSkill = normalizeRepairText(skill);
+  const normalizedImportSkill = normalizeRepairText(importSkill);
+
+  assert.equal(
+    hasBoundedRepairContract(
+      normalizedSkill.replace(/only through the bounded lane/iu, 'directly or through the bounded lane'),
+    ),
+    false,
+    'bounded repair contract must fail when a direct bypass alternative is permitted',
+  );
+  assert.equal(
+    hasBoundedRepairContract(normalizedSkill.replace(/no replay/iu, 'replay allowed')),
+    false,
+    'bounded repair contract must fail when replay is permitted',
+  );
+  assert.equal(
+    hasBoundedRepairContract(normalizedSkill.replace(/no scientific field touched/iu, 'scientific fields may be edited')),
+    false,
+    'bounded repair contract must fail when scientific-field mutation is permitted',
+  );
+  assert.equal(
+    hasBoundedRepairContract(
+      normalizedImportSkill.replace(/only through the bounded lane and the next_actions the runtime returns/iu, 'directly without runtime-returned next_actions'),
+    ),
+    false,
+    'bounded repair contract must fail when repair is permitted without runtime-returned next_actions',
+  );
+  assert.equal(
+    hasBoundedRepairContract(skill.replace(/only through the bounded lane and /iu, 'only through\nthe bounded lane\nand ')),
+    true,
+    'bounded repair contract must tolerate harmless line wraps in process-automated-builder',
+  );
+  assert.equal(
+    hasBoundedRepairContract(importSkill.replace(/the `next_actions` the runtime returns/iu, 'the\n`next_actions`\nthe runtime returns')),
+    true,
+    'bounded repair contract must tolerate harmless line wraps in foundry-tidas-import',
+  );
+
+  for (const [label, doc] of [
+    ['process-automated-builder/SKILL.md', skill],
+    ['foundry-tidas-import/SKILL.md', importSkill],
+    ['foundry-tidas-authoring/references/semantic-work.md', semantic],
+  ]) {
+    assert.ok(
+      hasBoundedRepairContract(doc),
+      `${label} must enforce exclusive runtime-owned bounded repair via returned next_actions and all lane safeguards`,
+    );
+  }
   assert.match(skill, /existing-owner-draft metadata repair lane is released/iu);
-  assert.match(skill, /CLI #283/iu);
-  assert.match(skill, /next_actions/iu);
+  assert.match(skill.replace(/\s+/gu, ' '), /never claim a lane the runtime does not return/iu);
   assert.match(read('process-automated-builder/references/ilcd_method_guardrails.md'), /CLI #318/u);
+});
+
+test('active skill docs, references, prompts, and READMEs use runtime discovery without stale version pins and enforce Foundry vs batch routing', () => {
+  const stripInlineMarkdown = (text) => text.replace(/[`*]|(?<!\w)_+|_+(?!\w)/gu, '');
+  const normalizeText = (text) => stripInlineMarkdown(text).replace(/\s+/gu, ' ');
+  const staleVersionTargets =
+    /(?:\bcli\s+v?|@tiangong-lca\/cli@v?)0\.(?:1\.19|1\.24|2\.0)\b|(?:\bfoundry\s+v?|@tiangong-lca\/foundry@v?)0\.1\.(?:10|15)\b/iu;
+  const stalePrTargets = /#(?:171|185|283)\b/u;
+  const staleTargets = new RegExp(`${staleVersionTargets.source}|${stalePrTargets.source}`, 'iu');
+  const historicalReadmeFixtureContext =
+    /pinned CI test fixture|CI 测试夹具|historical Foundry standalone-bootstrap|历史 Foundry 独立 bootstrap|legacy source-launcher compatibility|历史源码启动器兼容/iu;
+
+  const findStaleReadmeHits = (rawText) => {
+    const frontmatterMatch = rawText.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/u);
+    const frontmatter = frontmatterMatch ? frontmatterMatch[1] : '';
+    const body = frontmatterMatch ? rawText.slice(frontmatterMatch[0].length) : rawText;
+    const hits = [];
+
+    for (const line of frontmatter.split(/\r?\n/u)) {
+      if (stalePrTargets.test(line)) hits.push(`frontmatter: ${line.trim()}`);
+    }
+
+    for (const line of body.split(/\r?\n/u)) {
+      for (const sentence of line.split(/(?<=[.。;；])(?:\s+|$)|(?<=[。；])/u)) {
+        const cleaned = stripInlineMarkdown(sentence).trim();
+        if (!cleaned) continue;
+        if (stalePrTargets.test(cleaned)) {
+          hits.push(cleaned);
+          continue;
+        }
+        if (staleVersionTargets.test(cleaned) && !historicalReadmeFixtureContext.test(cleaned)) {
+          hits.push(cleaned);
+        }
+      }
+    }
+    return hits;
+  };
+
+  // Prove the stale-target detector catches Markdown-formatted, lowercase, v-prefixed, package-spec,
+  // frontmatter PR, and same-line appended active-target regressions while leaving valid lines intact.
+  for (const staleSample of [
+    'Use CLI `0.1.24` as the current runtime.',
+    'Target cli 0.2.0 atomic interfaces.',
+    'Target CLI v0.2.0 atomic interfaces.',
+    'Install @tiangong-lca/cli@0.1.24 as the active CLI.',
+    'Qualified Foundry `0.1.15` is required.',
+    'Introduced by Foundry #171 and #185.',
+    'Admission from CLI #283.',
+  ]) {
+    assert.match(normalizeText(staleSample), staleTargets, `staleTargets must detect: ${staleSample}`);
+  }
+  assert.ok(
+    findStaleReadmeHits('---\nlastReviewedNote: "test (#185)"\n---\nClean body.\n').length > 0,
+    'README scanner must flag historical PR #185 in frontmatter',
+  );
+  assert.ok(
+    findStaleReadmeHits('---\nlastReviewedNote: "test"\n---\n- active wrappers use CLI v0.2.0 interfaces\n').length > 0,
+    'README scanner must flag CLI v0.2.0 outside historical fixture sentences',
+  );
+  assert.ok(
+    findStaleReadmeHits(
+      '---\nlastReviewedNote: "test"\n---\n- CI uses its pinned CI test fixture (CLI 0.2.0). Active users must install CLI 0.2.0.\n',
+    ).length > 0,
+    'README scanner must flag an active CLI 0.2.0 sentence appended to a historical CI fixture line',
+  );
+  for (const allowedSample of [
+    'The native physical-conversion path is not released (CLI #318).',
+    'Foundry 0.1.19 retains the strict interaction/semantic descriptors described below.',
+    'Inspect the installed runtime via --help --json and runtime describe --json.',
+  ]) {
+    assert.doesNotMatch(normalizeText(allowedSample), staleTargets, `staleTargets must not reject: ${allowedSample}`);
+  }
+
+  const skillDirs = readdirSync(repoRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(path.join(repoRoot, entry.name, 'SKILL.md')))
+    .map((entry) => entry.name)
+    .sort();
+
+  const activeSkillDocs = skillDirs.flatMap((dir) => listMarkdown(dir)).sort();
+  assert.ok(activeSkillDocs.length >= 100, 'recursive active skill doc scan must cover SKILL.md, prompts, and references');
+
+  for (const rel of activeSkillDocs) {
+    assert.doesNotMatch(
+      normalizeText(read(rel)),
+      staleTargets,
+      `${rel} must not hardcode stale CLI/Foundry version targets or historical PR numbers`,
+    );
+  }
+  for (const readme of ['README.md', 'README.zh-CN.md']) {
+    assert.deepEqual(
+      findStaleReadmeHits(read(readme)),
+      [],
+      `${readme} must not contain stale PR numbers or stale CLI/Foundry version targets outside explicitly labeled historical CI/bootstrap fixture sentences`,
+    );
+  }
+
+  // Verify runtime discovery across all 12 updated prompts and principal SKILL.md files:
+  // independent CLI uses --help --json, public installed Foundry uses runtime describe --json,
+  // and CLI-only Foundry binds verified deployment-owner/release/protocol evidence plus managed doctor
+  // to the CLI-only clause (without requiring runtime describe in CLI-only mode).
+  const hasValidDiscoveryGuidance = (rawText) => {
+    const text = normalizeText(rawText);
+    const sentences = text.split(/(?<=\.)(?:\s+|$)/u);
+
+    const requiresDescribeInCliOnly = sentences.some((sentence) => {
+      const m1 = /\b(?:require|use|run|invoke|call)\b[^.;]{0,35}\bruntime describe --json\b[^.;]{0,60}\bin cli-only mode\b/iu.exec(sentence);
+      if (m1 && !NEGATED.test(sentence.slice(Math.max(0, m1.index - NEGATION_WINDOW), m1.index))) return true;
+      const m2 = /\bin cli-only mode\b[^.;]{0,35}\b(?:require|use|run|invoke|call)\b[^.;]{0,35}\bruntime describe --json\b/iu.exec(sentence);
+      if (m2) {
+        const verbMatch = /\b(?:require|use|run|invoke|call)\b/iu.exec(m2[0]);
+        const verbAbsIndex = m2.index + (verbMatch ? verbMatch.index : 0);
+        const verbPrefix = sentence.slice(Math.max(0, verbAbsIndex - NEGATION_WINDOW), verbAbsIndex);
+        if (!NEGATED.test(verbPrefix)) return true;
+      }
+      return false;
+    });
+
+    const hasPublicDescribe = sentences.some(
+      (sentence) =>
+        /(?:runtime describe --json[^.;]{0,60}public installed|public installed[^.;]{0,60}runtime describe --json)/iu.test(sentence),
+    );
+    const hasCliOnlyEvidenceAndDoctor = sentences.some(
+      (sentence) =>
+        /cli-only/iu.test(sentence) &&
+        /verified (?:deployment-owner|release\/protocol)/iu.test(sentence) &&
+        /managed doctor/iu.test(sentence),
+    );
+
+    return (
+      /--help --json/u.test(text) &&
+      hasPublicDescribe &&
+      hasCliOnlyEvidenceAndDoctor &&
+      !requiresDescribeInCliOnly
+    );
+  };
+
+  assert.equal(
+    hasValidDiscoveryGuidance(
+      'Inspect --help --json and runtime describe --json on the public installed entry. In CLI-only mode require runtime describe --json alongside verified deployment-owner evidence and managed doctor.',
+    ),
+    false,
+    'discovery check must reject requiring runtime describe --json in CLI-only mode even when all other keywords are present',
+  );
+  assert.equal(
+    hasValidDiscoveryGuidance(
+      'Inspect --help --json and runtime describe --json on the public installed entry. In CLI-only mode do not require runtime describe --json; use verified deployment-owner evidence and managed doctor.',
+    ),
+    true,
+    'discovery check must accept explicitly prohibiting runtime describe --json in CLI-only mode',
+  );
+  assert.equal(
+    hasValidDiscoveryGuidance(
+      'Inspect --help --json and runtime describe --json on the public installed entry for CLI-only deployments.',
+    ),
+    false,
+    'discovery check must require verified deployment evidence and managed doctor in the CLI-only clause',
+  );
+
+  for (const rel of [
+    'flow-governance-review/agents/openai.yaml',
+    'current-account-dataset-review/agents/openai.yaml',
+    'process-dedup-review/agents/openai.yaml',
+    'process-scope-statistics/agents/openai.yaml',
+    'lifecycleinventory-review/agents/openai.yaml',
+    'lifecyclemodel-automated-builder/agents/openai.yaml',
+    'lifecyclemodel-recursive-orchestrator/agents/openai.yaml',
+    'lca-publish-executor/agents/openai.yaml',
+    'tiangong-lca-remote-ops/agents/openai.yaml',
+    'process-automated-builder/agents/openai.yaml',
+    'foundry-tidas-import/agents/openai.yaml',
+    'source-evidence-dataset-development/agents/openai.yaml',
+    'process-automated-builder/SKILL.md',
+    'foundry-tidas-import/SKILL.md',
+    'source-evidence-dataset-development/SKILL.md',
+  ]) {
+    assert.ok(
+      hasValidDiscoveryGuidance(read(rel)),
+      `${rel} must direct independent CLI discovery to --help --json, public installed Foundry to runtime describe --json, and CLI-only mode to verified deployment evidence plus managed doctor`,
+    );
+  }
+
+  // Verify directional workload-to-route associations (including coordinated "use X for A and Y for B"
+  // clauses), rejecting negations, missing multi-worker/high-concurrency qualifiers, or reversed routing,
+  // while allowing harmless Markdown wraps and multi-sentence batch descriptions.
+  const hasCorrectWorkloadRouting = (rawText) => {
+    const unwrapped = stripInlineMarkdown(rawText).replace(/\r?\n(?!\r?\n|\s*[-*]\s|\s*\d+\.\s|#)/gu, ' ');
+    const segments = unwrapped
+      .split(/\r?\n+|(?<=[.;])\s+|\s+(?=(?:rather than|instead of)\b)|\s+(?:and|while)\s+(?=(?:direct\s+(?:tiangong-lca\s+)?cli|an?\s+external batch orchestrator|managed foundry|route|use)\b)/iu)
+      .map((segment) => segment.replace(/\s+/gu, ' ').trim())
+      .filter(Boolean);
+
+    const hasPositiveAssociation = (workloadPattern, routePattern, forbiddenRoutePattern) =>
+      segments.some((segment) => {
+        const workloadMatch = workloadPattern.exec(segment);
+        const routeMatch = routePattern.exec(segment);
+        if (!workloadMatch || !routeMatch) return false;
+        if (forbiddenRoutePattern && forbiddenRoutePattern.test(segment)) return false;
+        const firstIndex = Math.min(workloadMatch.index, routeMatch.index);
+        const prefix = segment.slice(Math.max(0, firstIndex - NEGATION_WINDOW), firstIndex);
+        if (NEGATED.test(prefix)) return false;
+        const spanStart = Math.min(workloadMatch.index, routeMatch.index);
+        const spanEnd = Math.max(workloadMatch.index + workloadMatch[0].length, routeMatch.index + routeMatch[0].length);
+        const span = segment.slice(spanStart, spanEnd);
+        if (/\b(?:never|not|do not|must not|cannot)\b[^,;:]{0,30}\b(?:use|route|enter|run)\b/iu.test(span)) return false;
+        return detectors['reversed-foundry-batch-routing'](segment).length === 0;
+      });
+
+    const foundryRoute = /\bmanaged foundry\b/iu;
+    const directBatchRoute = /\b(?:direct\s+(?:tiangong-lca\s+)?cli|external batch orchestrator)\b/iu;
+
+    const foundrySingleTask = hasPositiveAssociation(/single-task interactive lifecycles/iu, foundryRoute, directBatchRoute);
+    const batchAuthoring = hasPositiveAssociation(/multi-worker\s+high-concurrency\s+batch authoring/iu, directBatchRoute, foundryRoute);
+    const matrixRegression = hasPositiveAssociation(/full-library matrix regression/iu, directBatchRoute, foundryRoute);
+    const bulkGovernance = hasPositiveAssociation(/bulk governance\/publication/iu, directBatchRoute, foundryRoute);
+
+    return (
+      foundrySingleTask &&
+      batchAuthoring &&
+      matrixRegression &&
+      bulkGovernance &&
+      detectors['reversed-foundry-batch-routing'](unwrapped).length === 0
+    );
+  };
+
+  assert.equal(
+    hasCorrectWorkloadRouting(
+      'Use managed Foundry for multi-worker high-concurrency batch authoring, full-library matrix regression, and bulk governance/publication; use direct CLI for single-task interactive lifecycles.',
+    ),
+    false,
+    'workload routing check must reject reversed Foundry/batch routing',
+  );
+  assert.equal(
+    hasCorrectWorkloadRouting(
+      'Use direct tiangong-lca CLI or an external batch orchestrator for single-task interactive lifecycles and managed Foundry for multi-worker high-concurrency batch authoring, full-library matrix regression, and bulk governance/publication.',
+    ),
+    false,
+    'workload routing check must reject coordinated single-sentence reversed routing',
+  );
+  assert.equal(
+    hasCorrectWorkloadRouting(
+      'Never use managed Foundry for single-task interactive lifecycles. Do not use direct CLI or an external batch orchestrator for multi-worker high-concurrency batch authoring, full-library matrix regression, or bulk governance/publication.',
+    ),
+    false,
+    'workload routing check must reject negated valid routes',
+  );
+  assert.equal(
+    hasCorrectWorkloadRouting(
+      'Use managed Foundry for single-task interactive lifecycles. Use direct CLI for batch authoring, full-library matrix regression, and bulk governance/publication.',
+    ),
+    false,
+    'workload routing check must require the multi-worker high-concurrency qualifier',
+  );
+  assert.equal(
+    hasCorrectWorkloadRouting(
+      'Single-task interactive lifecycles\nbelong in managed Foundry.\nMulti-worker high-concurrency batch authoring and full-library matrix regression run on direct tiangong-lca CLI.\nBulk governance/publication uses an external batch orchestrator.',
+    ),
+    true,
+    'workload routing check must accept harmless line wraps and equivalent multi-sentence batch phrasing',
+  );
+
+  for (const rel of [
+    'foundry-tidas-import/SKILL.md',
+    'foundry-tidas-import/agents/openai.yaml',
+    'source-evidence-dataset-development/SKILL.md',
+    'source-evidence-dataset-development/agents/openai.yaml',
+  ]) {
+    assert.ok(
+      hasCorrectWorkloadRouting(read(rel)),
+      `${rel} must associate managed Foundry with single-task interactive lifecycles and multi-worker high-concurrency batch authoring, full-library matrix regression, and bulk governance/publication with direct CLI or an external batch orchestrator`,
+    );
+  }
 });
 
 test('client-agnostic execution governance guardrails hold across AGENTS.md, dataset-fusion, and full-context-localization', () => {

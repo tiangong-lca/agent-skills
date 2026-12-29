@@ -7,6 +7,11 @@ description: Orchestrate evidence-driven TianGong TIDAS data creation or update 
 
 Use this top-level skill when there is no import-ready LCA package and the task must develop or update TIDAS rows from evidence.
 
+Choose the execution boundary by workload shape:
+
+- **Single-task interactive lifecycles**: Enter through managed Foundry (`$foundry-tidas-import`, verified via `runtime describe --json` on the public installed Foundry entry or verified deployment-owner release/protocol evidence and managed `doctor` in CLI-only mode) and use this skill only as a domain helper on supplied work items.
+- **Multi-worker high-concurrency batch authoring, full-library matrix regression, and bulk governance/publication**: Use direct `tiangong-lca` CLI commands (inspecting `<cmd> --help --json` on the installed runtime) or an external batch orchestrator rather than routing high-concurrency batch production through single-task managed Foundry tasks.
+
 ## Managed Foundry tasks
 
 When the caller supplies a registered public Foundry task and its current result, use this skill as a domain helper. Retrieve and assess source evidence, or prepare the current requested evidence-backed decision or patch input. Keep the supplied workspace, task, actor and account intent. Return newly authored input files through the current public semantic/action contract and let Foundry register and validate them.
@@ -85,9 +90,9 @@ Include the command, source repo, resolved `refs/heads/main` commit, skill name,
    - `evidence/conflicts.jsonl`
 
    If an upstream `$lca-evidence-harvest` run has already produced verified `evidence/{sources,chunks,conflicts}.jsonl` and `evidence-summary.md` (with any `headed-queue.json` drained or scoped), reuse those retrieved sources/chunks/conflicts to populate `evidence/field-evidence.jsonl` and confirm admission boundaries before continuing to step 5.
-5. Inspect `dataset <type> contract` for the selected object schema, methodology and ruleset.
+5. Inspect `dataset <type> contract` and the installed CLI's `<cmd> --help --json` as the single source of truth for schema, methodology, ruleset, and deterministic validation/admission checks.
 6. Author candidate support, flow, process, and lifecyclemodel rows only from captured evidence or explicit proxy/waiver records.
-7. Validate each canonical document with `dataset <type> validate --input content.json`; read actual layers and perform evidence-led semantic review.
+7. Validate each canonical document with `dataset <type> validate --input content.json` (and, for applicable Process candidates, `dataset process admit` after inspecting `dataset process admit --help --json` and its input contract); read the reported validation layers and gaps instead of duplicating deterministic checks in prose, and perform evidence-led semantic review.
 8. Use caller notes to track evidence gaps and candidate files; exact search/get/list-references support reuse decisions.
 9. Route semantic blockers to child skills such as `flow-governance-review`, `process-automated-builder`, or Foundry authoring tasks.
 10. Hand off each reviewed candidate for explicit create/save, then separate review submission when authorized. Confirm exact readback; unknown writes use original-intent recovery.

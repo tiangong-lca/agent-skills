@@ -9,7 +9,7 @@ Use `dataset <type> validate --input content.json --json` for one canonical docu
 
 For remote data, `run-remote-process-review.mjs` forwards current `dataset process` actions. List a bounded scope, fetch an exact Process with `get --id <id> --version <version> --output content.json`, then validate that canonical content. Search/list envelopes are not validation payloads. Repeat only for explicitly selected objects and preserve completeness; do not claim an exhaustive remote audit from one page.
 
-Read the two reviewed Process naming rules through `node scripts/read-public-rule.mjs --rule-id <id>`. Public rule definitions remain in the verified spec bundle and do not grant waivers or writes. Interpret schema, authoring evidence, content and multilingual layers separately. Remote references require explicitly selected evidence; missing evidence stays unverified. Scientific adequacy, review decisions and publication eligibility are separate from a successful validator invocation.
+Read the two reviewed Process naming rules through `node scripts/read-public-rule.mjs --rule-id <id>`. Public rule definitions remain in the verified spec bundle and do not grant waivers or writes. Rely on `dataset <type> contract` and CLI `validate` `--help --json` (and `dataset process admit --help --json` for applicable Process candidates) as the single source of truth for deterministic validation layers and checks instead of re-encoding them in prose, and inspect each reported layer separately. Remote references require explicitly selected evidence; missing evidence stays unverified. Scientific adequacy, review decisions and publication eligibility are separate from a successful validator invocation.
 
 Return exact dataset identities, issue paths and evidence, checks actually performed and the proposed next action. Produce a local candidate only for authorized corrections; validate it and inspect its diff before a separate save. See `profiles/process/references/process-review-rules.md` for scientific review judgment.
 
@@ -21,6 +21,4 @@ Read the shared result envelope and actual `completeness`, validation layers and
 
 ## CLI selection
 
-Call `tiangong-lca` directly. Read the needed command’s `--help --json` before constructing inputs. Optional Node wrappers use the same PATH command; `--cli-command <executable>` selects a custom path. If unavailable, follow the official CLI installation guidance. Existing managed tasks continue through their owner-returned actions.
-
-If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity file or digest.
+Optional Node wrappers use the same `tiangong-lca` PATH command (`--cli-command <executable>` selects a custom path). If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity file or digest, and existing managed tasks continue through their owner-returned actions.

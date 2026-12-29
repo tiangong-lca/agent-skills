@@ -9,7 +9,7 @@ Read exact Flow candidates through `dataset flow search/get/list/versions`. Comp
 
 For the five reviewed public Flow rules, `references/tidas_flows.yaml` keeps stable `public_rule_id` pointers. Read each applicable definition with `node scripts/read-public-rule.mjs --rule-id <id>`; the verified public-rule bundle remains unchanged. Public definitions do not grant write or waiver authority.
 
-Validate canonical Flow content with `dataset flow validate --input flow.json`. Inspect validation layers, issue paths and checks not performed. Prepare evidence-supported edits locally, validate the candidate and use a separate authorized `create` or `save`. For Process consumers, list their references and inspect exact contents; replacing a reference is a deliberate local edit followed by independent validation/save, not a global alias repair.
+Validate canonical Flow content with `dataset flow validate --input flow.json`, relying on `dataset flow contract` and CLI `--help --json` as the single source of truth for deterministic validation rules, issue paths, and not-checked scope. Prepare evidence-supported edits locally, validate the candidate and use a separate authorized `create` or `save`. For Process consumers, list their references and inspect exact contents; replacing a reference is a deliberate local edit followed by independent validation/save, not a global alias repair.
 
 The wrapper exposes current Flow actions: `search`, `get`, `list`, `versions`, `contract`, `list-references`, `validate`, `diff`, `patch`, `create`, `save`, `delete`. Use `<action> --help` for native inputs. Specialized identity/alias repair, merge plans and regeneration queues have no automatic replacement in CLI; scope and effect decisions remain with the authorized workflow owner. Do not infer a delete or bulk repair from a canonical-selection decision.
 
@@ -23,6 +23,4 @@ Read the shared result envelope and actual `completeness`, validation layers and
 
 ## CLI selection
 
-Call `tiangong-lca` directly. Read the needed command’s `--help --json` before constructing inputs. Optional Node wrappers use the same PATH command; `--cli-command <executable>` selects a custom path. If unavailable, follow the official CLI installation guidance. Existing managed tasks continue through their owner-returned actions.
-
-If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity file or digest.
+Optional Node wrappers use the same `tiangong-lca` PATH command (`--cli-command <executable>` selects a custom path). If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity file or digest, and existing managed tasks continue through their owner-returned actions.
