@@ -7,7 +7,7 @@ description: Review current-account datasets and apply explicit, evidence-suppor
 
 Choose exact object types and scope before reading. Use `dataset <type> list --scope current-user` with supported pagination; inspect exact targets with `get --id <id> --version <version>`. Preserve original content and the returned actor/environment context.
 
-1. Fetch the current type contract and validate canonical content with `dataset <type> validate --input content.json`.
+1. Fetch the current type contract (`dataset <type> contract`) and validate canonical content with `dataset <type> validate --input content.json` (and, for applicable Process candidates, `dataset process admit` after inspecting `dataset process admit --help --json` and its input contract), relying on CLI contracts and `--help --json` as the single source of truth for deterministic checks.
 2. Inspect outgoing references with `list-references`; use exact typed `get` for referenced data. Existence, visibility and relationship validity are separate facts.
 3. For an agreed repair, edit a local candidate or apply an explicit `patch` request, inspect `diff` and validate again. Never silently advance references to latest.
 4. Save an existing draft with an explicit `save` request containing its before-content and intended actor/environment; independently read back the exact target. Creation needs its own `create` intention. Model graphs use `dataset model graph --input graph-request.json`, whose input contains `{ "content": <canonical Model> }`.
@@ -23,8 +23,6 @@ Read the shared result envelope and actual `completeness`, validation layers and
 
 ## CLI selection
 
-Call `tiangong-lca` directly or the environment's configured `run-cli.mjs` entry. Read the needed command’s `--help --json` before constructing inputs. Optional Node wrappers use the same PATH command; `--cli-command <executable>` selects a custom path. If unavailable, follow the official CLI installation guidance. Existing managed tasks continue through their owner-returned actions.
-
-If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity file or digest.
+Optional Node wrappers and the environment's configured `run-cli.mjs` entry use the same `tiangong-lca` PATH command (`--cli-command <executable>` selects a custom path). If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity file or digest, and existing managed tasks continue through their owner-returned actions.
 
 Resolve input, output and descriptor paths from the intended caller directory before an outer controlled host changes CWD, then pass absolute paths as individual argv values. The shared launcher preserves the caller CWD and forwards arguments unchanged. Local validation and content processing have no Skill-added remote auth or identity-receipt preflight. Preserve the exact CWD supplied by an existing managed task action.

@@ -20,9 +20,9 @@ checkPaths:
   - scripts/validate-skills.mjs
   - "*/SKILL.md"
   - "*/scripts/**"
-lastReviewedAt: 2026-12-20
-lastReviewedCommit: "591908489615d5537df46392be7b5085fc47a489"
-lastReviewedNote: "补充 lca-evidence-harvest 消费端无关的 5 阶段只读证据采收工作流及与下游技能的松耦合说明（#185）。"
+lastReviewedAt: 2026-12-29
+lastReviewedCommit: 9499c374b01bb545890698817e0e96799009f2e0
+lastReviewedNote: "移除文档与提示词中过时的 CLI 0.1.24/0.2.0 与 Foundry 0.1.15 目标版本声明，明确区分历史 CI/bootstrap 固定夹具与已安装运行时能力发现（--help --json / runtime describe --json），并明确单任务托管 Foundry 与多 worker 批量/直接 CLI 的边界（#201，解决 #199）。"
 ---
 
 # 天工 LCA Skills
@@ -110,7 +110,7 @@ npx skills update --project --yes
 
 ## TianGong Foundry
 
-外部数据包导入、源证据数据开发和继续已有 Foundry 任务，统一使用 `$foundry-tidas-import` 作为日常入口。它使用安装环境选择的托管运行时，将任务输出放在独立可写工作区。
+面向**单任务交互式生命周期**（外部数据包导入、源证据数据开发和继续已有 Foundry 任务），统一使用 `$foundry-tidas-import` 作为日常托管 Foundry 入口。它使用安装环境选择的托管运行时，将任务输出放在独立可写工作区。面向**多 worker 高并发批量编制、全库矩阵回归以及批量治理/发布**，应直接使用 `tiangong-lca` CLI（通过 `<cmd> --help --json` 检查实际能力）或外部批量编排器，而不要路由到单任务托管 Foundry 工作区。
 
 ```bash
 npx skills add https://github.com/tiangong-lca/agent-skills --skill foundry-tidas-import
@@ -169,7 +169,7 @@ tiangong-lca auth status --json
   ```bash
   pnpm validate
   ```
-- 验证已审查的 CLI 0.2.0 本地候选时，提供完整的三项配置:
+- 验证已审查的本地 CLI 源码候选时，提供完整的三项配置:
   ```bash
   TIANGONG_LCA_CLI_DIR=/path/to/tiangong-lca-cli \
   TIANGONG_LCA_CLI_CANDIDATE_FILE=/path/to/reviewed-candidate.json \
@@ -180,7 +180,7 @@ tiangong-lca auth status --json
   ```bash
   pnpm validate lifecycleinventory-review process-hybrid-search
   ```
-- CI 会在 `.github/workflows/validate-skills.yml` 中 checkout CLI 0.2.0 commit `955642482771a270fd49a199d1d7c86fcccc9ce2`，用 frozen pnpm lockfile 安装两个仓库并构建 CLI，根据已审查的固定源码和构建结果认证测试候选，然后运行同一套校验；Foundry 入口的 bootstrap 按它自己已认证的 0.1.15 发行锁与自带 CLI 0.1.24 测试。
+- CI 会在 `.github/workflows/validate-skills.yml` 中 checkout 固定的 CI 测试夹具（当前为 CLI 0.2.0 commit `955642482771a270fd49a199d1d7c86fcccc9ce2`，仅用于 CI 夹具验证，不代表目标用户 CLI 版本），用 frozen pnpm lockfile 安装两个仓库并构建 CLI，认证测试候选后运行同一套校验；保留的历史 Foundry 独立 bootstrap 兼容路径则按其固定的 0.1.15 发行锁与自带 CLI 0.1.24 夹具测试。日常用户与 Agent 应以实际安装运行时为准：独立 CLI 调用通过 `tiangong-lca --help --json` 发现能力；托管 Foundry 通过已安装公开入口的 `runtime describe --json`（CLI-only 部署则凭部署方已验证的发行/协议证据与托管 `doctor`）发现能力。
 - 其他本地候选版本必须使用下述已评阅清单与独立摘要。验收还需要真实资格失败测试、独立安装包与嵌套 wrapper 传播测试，以及原调用方验证；生成清单或仅通过 fixture 测试不能完成验收。
 
 ## 执行说明
@@ -192,7 +192,7 @@ tiangong-lca auth status --json
 - 普通 Skill 直接调用 PATH 中的 `tiangong-lca`；未安装时提示官方安装方式，不自动下载或重试业务请求
 - 源码开发执行通过 `--cli-dir` / `TIANGONG_LCA_CLI_DIR` 显式启用
 - 直接调用和嵌套 wrapper 传播同一安装入口；已移除的 published 选择会明确报错
-- 匹配发行版的本地 checkout 仍只需要 `--cli-dir`，且必须是带精确 Node/pnpm engines、v9 `pnpm-lock.yaml` 和已发布 TIDAS source manifest（spec 0.2.3）的 `@tiangong-lca/cli@0.1.24`
+- 仅出于历史源码启动器兼容目的，单独使用 `--cli-dir` 的本地 checkout 仍受限于旧版 `@tiangong-lca/cli@0.1.24` 源码清单夹具（需具备精确 Node/pnpm engines、v9 `pnpm-lock.yaml` 和已发布 TIDAS source manifest）；其余或更新的本地 CLI 源码版本一律使用下述三项已评阅候选配置，日常使用直接调用 PATH 中的 `tiangong-lca`
 - 其他本地包版本必须提供下述已评阅 candidate 文件与外部给定摘要；显式本地选择失败不会静默回退已发布包
 - 本地 pre-push hook 先验证匹配发行版或候选证据；wrapper 在源码 mtime 要求时仍先执行 `pnpm install --frozen-lockfile` 再 `pnpm run build`，并在 dispatch 前复核候选身份
 - launcher 只用 argv 数组并固定 `shell: false`，因此带空格路径保持为单个参数，并原样保留子进程 exit/stdout/stderr
@@ -239,7 +239,7 @@ pnpm validate
 
 资格产物缺失或漂移时，预检直接拒绝，不会自动 install/build 修补。预检通过后，原 mtime 准备路径仍在需要时运行 frozen-install/build；实际 CLI 命令启动前复核全部记录身份，任何漂移都停止 dispatch。没有公开 no-install 开关，内部跳过准备也不能绕过资格。
 
-失败时保留原 FAILED/UNKNOWN 任务和恢复证据。在新可写隔离 checkout 准备依赖与构建，生成新观测、评阅并绑定新摘要。不得伪造包版本、修改旧资格迎合已改变文件，或静默换用已发布 CLI 重试。此选择不替换 Foundry 0.1.15 的 bootstrap/lock，不更新已安装 skills/runtime，也不改变 task/attempt 所有权及数据单写权限。
+失败时保留原 FAILED/UNKNOWN 任务和恢复证据。在新可写隔离 checkout 准备依赖与构建，生成新观测、评阅并绑定新摘要。不得伪造包版本、修改旧资格迎合已改变文件，或静默换用已发布 CLI 重试。此选择不替换保留的历史 Foundry 独立 bootstrap 发行锁（0.1.15），不更新已安装 skills/runtime，也不改变 task/attempt 所有权及数据单写权限。
 
 ## Foundry 语义工作
 
@@ -259,7 +259,7 @@ pnpm validate
 
 可选的线上 Study、情景比较、评审定稿和指定接收者分享使用所选服务已开放的命令，以及独立配置的导出信任锚。这些路径保留原始变更恢复身份、一次授权及 UNKNOWN 原键恢复边界。P2 报告仍是未审阅历史副本；签名或 actor 批准不代表当前访问权或独立科学认证。数据编制与发布仍属于各自工作流。
 
-活动 wrapper 使用 CLI 0.2.0 的 `dataset <type> <action>` 与 `review` 接口，不保留旧命令别名。Study 的 setup、prepare 和计算扩展需要核对所选运行时实际提供的能力。
+活动 wrapper 使用当前已安装 CLI 的 typed `dataset <type> <action>` 与 `review` 接口（独立 CLI 通过 `<cmd> --help --json` 核对；托管 Foundry 通过已安装公开入口的 `runtime describe --json`，或 CLI-only 模式下的部署方已验证协议证据与托管 `doctor` 核对），不保留旧命令别名。Study 的 setup、prepare 和计算扩展需要核对所选运行时实际提供的能力。
 
 保留的旧版源码认证规则只是 launcher 的运行时选择机制，不表示新版 Skill 仍能使用旧命令；活动能力以当前 CLI 接口为准。
 

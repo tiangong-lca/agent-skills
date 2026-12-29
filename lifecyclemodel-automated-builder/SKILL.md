@@ -21,6 +21,4 @@ Read the shared result envelope and actual `completeness`, validation layers and
 
 ## CLI selection
 
-Call `tiangong-lca` directly. Read the needed command’s `--help --json` before constructing inputs. Optional Node wrappers use the same PATH command; `--cli-command <executable>` selects a custom path. If unavailable, follow the official CLI installation guidance. Existing managed tasks continue through their owner-returned actions.
-
-If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity file or digest.
+Optional Node wrappers use the same `tiangong-lca` PATH command (`--cli-command <executable>` selects a custom path). If `tiangong-lca` is unavailable, follow its official installation instructions. Source development and controlled runtime settings are optional environment choices; ordinary use requires no identity file or digest, and existing managed tasks continue through their owner-returned actions.

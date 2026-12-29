@@ -20,9 +20,9 @@ checkPaths:
   - scripts/validate-skills.mjs
   - "*/SKILL.md"
   - "*/scripts/**"
-lastReviewedAt: 2026-12-20
-lastReviewedCommit: "591908489615d5537df46392be7b5085fc47a489"
-lastReviewedNote: "Documented lca-evidence-harvest consumer-agnostic 5-stage evidence harvesting and optional reuse by source-evidence-dataset-development (#185)."
+lastReviewedAt: 2026-12-29
+lastReviewedCommit: 9499c374b01bb545890698817e0e96799009f2e0
+lastReviewedNote: "Removed stale CLI 0.1.24/0.2.0 and Foundry 0.1.15 runtime target claims, distinguished pinned historical CI/bootstrap fixtures from installed runtime discovery (--help --json / runtime describe --json), and documented the single-task managed Foundry vs batch/direct-CLI boundary (#201, resolves #199)."
 ---
 
 # Tiangong LCA Skills
@@ -110,7 +110,7 @@ For lightweight LCA-oriented SCI retrieval (`--sources sci` only, excluding non-
 
 ## TianGong Foundry
 
-Use `$foundry-tidas-import` as the ordinary entry for external dataset packages, source-evidence development and continuing an existing Foundry task. It uses the managed runtime selected by the installation environment and keeps task outputs in a separate writable workspace.
+Use `$foundry-tidas-import` as the ordinary managed Foundry entry for **single-task interactive lifecycles** (external dataset packages, source-evidence development, and continuing an existing Foundry task). It uses the managed runtime selected by the installation environment and keeps task outputs in a separate writable workspace. For **multi-worker high-concurrency batch authoring, full-library matrix regression, and bulk governance/publication**, use direct `tiangong-lca` CLI commands (inspecting `<cmd> --help --json`) or an external batch orchestrator instead of single-task managed Foundry workspaces.
 
 ```bash
 npx skills add https://github.com/tiangong-lca/agent-skills --skill foundry-tidas-import
@@ -169,7 +169,7 @@ The three hybrid-search skill folders are independently installable: each includ
   ```bash
   pnpm validate
   ```
-- Validate a reviewed CLI 0.2.0 source candidate with all three selection fields:
+- Validate a reviewed local CLI source candidate with all three selection fields:
   ```bash
   TIANGONG_LCA_CLI_DIR=/path/to/tiangong-lca-cli \
   TIANGONG_LCA_CLI_CANDIDATE_FILE=/path/to/reviewed-candidate.json \
@@ -180,7 +180,7 @@ The three hybrid-search skill folders are independently installable: each includ
   ```bash
   pnpm validate lifecycleinventory-review process-hybrid-search
   ```
-- CI runs the same validation in `.github/workflows/validate-skills.yml` against immutable CLI 0.2.0 source `955642482771a270fd49a199d1d7c86fcccc9ce2`. Its reviewed test policy qualifies that source after frozen installation and successful build; the generated inventory is scoped to CI testing. The Foundry entry's bootstrap is tested against its own qualified 0.1.15 release lock and its bundled CLI 0.1.24.
+- CI runs the same validation in `.github/workflows/validate-skills.yml` against its pinned CI test fixture (currently CLI 0.2.0 commit `955642482771a270fd49a199d1d7c86fcccc9ce2`, qualified after frozen installation and build strictly for CI fixture testing — not a target user CLI version). Likewise, the retained historical Foundry standalone-bootstrap compatibility path is tested against its own pinned 0.1.15 release lock and bundled CLI 0.1.24 fixture; active users and agents should target the installed runtime and discover capabilities through `tiangong-lca --help --json` for independent CLI use, `runtime describe --json` on the public installed Foundry entry, or verified deployment-owner release/protocol evidence and managed `doctor` in CLI-only Foundry deployments.
 - A different local candidate requires the reviewed inventory and independent digest described below. Local candidate acceptance also requires real qualification failures, isolated bundled and nested-wrapper propagation, and validation by the original consumer; a generated inventory or fixture-only result does not complete that acceptance.
 
 ## Execution note
@@ -189,12 +189,12 @@ Skills in this repository are expected to be thin wrappers over the unified `tia
 
 Current rules:
 
-- active wrappers use the CLI 0.2.0 typed `dataset <type> <action>` and `review` interfaces; retired command families are not aliases. Study setup/prepare/calculation extensions require their advertised capability in the selected runtime
+- active wrappers use the installed CLI's typed `dataset <type> <action>` and `review` interfaces (inspect `<cmd> --help --json` on the installed CLI; for managed Foundry, use `runtime describe --json` on the public installed entry or verified deployment-owner release/protocol evidence and managed `doctor` in CLI-only mode); retired command families are not aliases. Study setup/prepare/calculation extensions require their advertised capability in the selected runtime
 
 - ordinary wrappers call tiangong-lca from PATH; a missing command returns installation guidance without package download or request replay
 - source-development execution is opt-in only through `--cli-dir` or `TIANGONG_LCA_CLI_DIR`
 - direct and nested wrappers propagate the same configured installation; retired published selection is rejected
-- a matching-release local checkout still uses `--cli-dir` alone and must identify `@tiangong-lca/cli@0.1.24` with its exact Node/pnpm engines, v9 `pnpm-lock.yaml` and published TIDAS source manifest (spec 0.2.3)
+- for legacy source-launcher compatibility only, a matching-release local checkout using `--cli-dir` alone is gated to the historical `@tiangong-lca/cli@0.1.24` source-manifest fixture (exact Node/pnpm engines, v9 `pnpm-lock.yaml`, and published TIDAS source manifest); all newer or other local CLI checkouts use the reviewed three-field candidate selection below, and ordinary use calls `tiangong-lca` from PATH
 - that retained launcher qualification does not make retired CLI commands compatible with current Skills; use the required current capabilities
 - other local package versions require the reviewed candidate file and externally supplied digest below; an explicit local failure never silently falls back to the published package
 - the local pre-push hook validates local release or candidate evidence first; wrapper preparation installs with `pnpm install --frozen-lockfile` before `pnpm run build` when source mtimes require it and rechecks candidate identity before dispatch
@@ -242,7 +242,7 @@ pnpm validate
 
 Missing or changed qualified artifacts are rejected before any automatic preparation. Once candidate preflight passes, the existing mtime-based frozen-install/build path remains available when needed; every recorded identity is checked again before the CLI command starts. Any drift stops dispatch. There is no public no-install switch, and an internal preparation skip cannot bypass qualification.
 
-On failure, retain the original failed or UNKNOWN task and its recovery evidence. Prepare another isolated writable checkout, generate a new observation, review it and bind a new digest. Do not falsify the package version, edit the old qualification to fit changed files, or silently retry with the published CLI. This selection does not replace Foundry 0.1.15's bootstrap/lock, update installed skills/runtimes, or change task/attempt ownership and single-writer data authorization.
+On failure, retain the original failed or UNKNOWN task and its recovery evidence. Prepare another isolated writable checkout, generate a new observation, review it and bind a new digest. Do not falsify the package version, edit the old qualification to fit changed files, or silently retry with the published CLI. This selection does not replace the retained historical Foundry standalone-bootstrap lock (0.1.15), update installed skills/runtimes, or change task/attempt ownership and single-writer data authorization.
 
 ## Foundry semantic work
 

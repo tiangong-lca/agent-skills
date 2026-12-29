@@ -26,6 +26,8 @@ Use this skill when a Foundry or account-governance task needs to remove, retire
 
 ## CLI Surface
 
+Before planning or executing maintenance operations, inspect `tiangong-lca dataset maintenance --help --json` and each subcommand's `--help --json` on the installed CLI to confirm exact verbs and flags.
+
 For the narrow "clear my current account so I can re-import" workflow, use the implemented command:
 
 ```bash
@@ -82,7 +84,7 @@ but must not substitute ad hoc SQL, REST deletes, or Foundry-local database code
 7. Require explicit approval before `apply --commit`. Approval must name the plan file, operation, current user/account, row counts, and whether redo rows are ready.
 8. Execute only through the CLI maintenance command or explicit typed dataset create/save or Review operations named by the approved plan.
 9. Run readback verification after any commit. Verification must re-fetch affected rows and references and compare them against the plan.
-10. For redo, start a fresh Foundry import or source-evidence task from the corrected source manifest after cleanup is verified. Do not reuse stale `.foundry` artifacts as proof of the new run.
+10. For redo after cleanup is verified, start a fresh managed Foundry import or source-evidence task from the corrected source manifest for single-task interactive lifecycles, or use direct `tiangong-lca` CLI commands (`--help --json`) / an external batch orchestrator for multi-worker bulk redo and governance. Do not reuse stale `.foundry` artifacts as proof of the new run.
 
 ## Required Artifacts
 
