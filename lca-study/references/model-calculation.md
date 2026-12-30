@@ -18,13 +18,14 @@ Read `dataset model prepare --help --json` for its request. Select the local Mod
 
 ```text
 dataset model prepare --input request.json --output input.json --json
+dataset model preflight --input input.json --json
 dataset model calculate --file input.json --output-dir run-1 --json
 calculation get --dir run-1 --json
 calculation result --dir run-1 --kind lcia --json
 calculation result --dir run-1 --kind lci --output inventory.json --json
 ```
 
-The prepared input is editable. Calculation saves actual input, prepared axes, results and summary in a new Run directory. Keep those files together. Read saved results without recalculation or authentication; use `--output` when stdout is truncated. Change relevant input values and create a new Run for a scenario. Raise resource budgets when justified by available local capacity; do not confuse a default instance/time/memory budget with an LCA modeling rule.
+When the installed CLI supports `dataset model preflight` (verify via `dataset model --help --json`), run preflight before creating a Run directory to catch unit, connection, singularity or unmapped-elementary-flow blockers early. Pass `--offline` whenever working with restricted local materials that must fail closed before any network access. The prepared input is editable. Calculation saves actual input, prepared axes, results and summary in a new Run directory. Keep those files together. Read saved results without recalculation or authentication; use `--output` when stdout is truncated. Change relevant input values and create a new Run for a scenario. Raise resource budgets when justified by available local capacity; do not confuse a default instance/time/memory budget with an LCA modeling rule.
 
 ## Online execution and interpretation
 
