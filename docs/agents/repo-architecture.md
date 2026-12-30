@@ -36,8 +36,8 @@ checkPaths:
   - scripts/sync-tidas-public-rules.mjs
   - package.json
   - pnpm-lock.yaml
-lastReviewedAt: 2026-12-29
-lastReviewedCommit: 9499c374b01bb545890698817e0e96799009f2e0
+lastReviewedAt: 2026-12-30
+lastReviewedCommit: 03898a6ab73cbbfe4a9268058589e868630f3488
 lastReviewedNote: "Aligned active wrapper capability discovery (--help --json / runtime describe --json) and single-task managed Foundry vs multi-worker batch/direct-CLI routing boundaries (#201, resolves #199); legacy launcher and bootstrap architecture remain unchanged."
 related:
   - AGENTS.md
