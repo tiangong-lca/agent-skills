@@ -547,9 +547,17 @@ test('standalone native CLI binary verifies via runtime describe --json with zer
     );
     assert.equal(legacyFallbackSpawned, false);
 
-    // Empty installation without package.json or binary MUST fail closed before any spawn even without binary_sha256
-    const emptyInstallDir = path.join(dir, 'empty-install');
-    mkdirSync(emptyInstallDir, { recursive: true });
+    // Bare standalone 0.5.0 expectation (without scope/binary_sha256) against a real legacy 0.4.6 npm package MUST fail BEFORE spawning/importing legacy runtime
+    const legacy046Dir = path.join(dir, 'legacy-046-pkg');
+    mkdirSync(legacy046Dir, { recursive: true });
+    writeFileSync(
+      path.join(legacy046Dir, 'package.json'),
+      JSON.stringify({ name: '@tiangong-lca/cli', version: '0.4.6', type: 'module', exports: { './runtime': './runtime.mjs' } }),
+    );
+    writeFileSync(
+      path.join(legacy046Dir, 'runtime.mjs'),
+      'export function assertCliRuntimeMatches() { throw new Error("legacy 0.4.6 runtime must never execute for bare 0.5.0 expectation"); }\n',
+    );
     const bareExpSha = writeExp({
       schema: 'tiangong-lca.cli-runtime-expectation.v1',
       package_version: '0.5.0',
@@ -557,12 +565,26 @@ test('standalone native CLI binary verifies via runtime describe --json with zer
     });
     assert.throws(
       () => buildTiangongInvocation([], {
+        cliInstallation: legacy046Dir,
+        cliRuntimeExpectationFile: expFile,
+        cliRuntimeExpectationSha256: bareExpSha,
+        runtimeSpawnImpl: legacyPoisonSpawn,
+      }),
+      /standalone CLI binary is missing/,
+    );
+    assert.equal(legacyFallbackSpawned, false);
+
+    // Empty installation without package.json or binary MUST fail closed before any spawn even without binary_sha256
+    const emptyInstallDir = path.join(dir, 'empty-install');
+    mkdirSync(emptyInstallDir, { recursive: true });
+    assert.throws(
+      () => buildTiangongInvocation([], {
         cliInstallation: emptyInstallDir,
         cliRuntimeExpectationFile: expFile,
         cliRuntimeExpectationSha256: bareExpSha,
         runtimeSpawnImpl: legacyPoisonSpawn,
       }),
-      /not found at the selected installation/,
+      /standalone CLI binary is missing/,
     );
     assert.equal(legacyFallbackSpawned, false);
   } finally {

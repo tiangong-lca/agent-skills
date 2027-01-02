@@ -38,16 +38,30 @@ function findStandaloneBinary(installation) {
   return null;
 }
 
-function hasLegacyNpmRuntimePackage(installation) {
+function isLegacyNpmPackageVersion(version) {
+  if (typeof version !== 'string') return false;
+  return /^0\.[0-4]\.(?:0|[1-9]\d*)(?:[-+][A-Za-z0-9.-]+)?$/u.test(version);
+}
+
+function isStandaloneReleaseVersion(version) {
+  if (typeof version !== 'string') return false;
+  return /^0\.(?:[5-9]|[1-9]\d+)\.(?:0|[1-9]\d*)(?:[-+][A-Za-z0-9.-]+)?$/u.test(version);
+}
+
+function hasLegacyNpmRuntimePackage(installation, expectedVersion) {
   if (!existsSync(installation) || !statSync(installation).isDirectory()) return false;
   const manifestPath = path.join(installation, 'package.json');
   if (!existsSync(manifestPath) || !lstatSync(manifestPath).isFile()) return false;
   try {
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    const versionMatches =
+      manifest?.version === undefined ||
+      (manifest.version === expectedVersion && isLegacyNpmPackageVersion(manifest.version));
     return Boolean(
       manifest &&
       typeof manifest === 'object' &&
       manifest.name === '@tiangong-lca/cli' &&
+      versionMatches &&
       manifest.exports &&
       typeof manifest.exports === 'object' &&
       Object.hasOwn(manifest.exports, './runtime'),
@@ -157,8 +171,11 @@ export function installedInvocation(args, options) {
       expected.schema !== 'tiangong-lca.cli-runtime-expectation.v1') {
     throw new Error('Installed CLI runtime expectation is invalid.');
   }
-  const isStandaloneExpectation = expected.scope === 'cli-binary' || expected.binary_sha256 !== undefined;
   const isNodeBoundExpectation = expected.node_version !== undefined || expected.node_sha256 !== undefined;
+  const isStandaloneExpectation =
+    expected.scope === 'cli-binary' ||
+    expected.binary_sha256 !== undefined ||
+    isStandaloneReleaseVersion(expected.package_version);
   if (isStandaloneExpectation && isNodeBoundExpectation) {
     throw new Error('Standalone CLI binary does not satisfy a Node-bound runtime expectation.');
   }
@@ -172,7 +189,7 @@ export function installedInvocation(args, options) {
   if (standaloneBinary) {
     return verifyStandaloneBinary(standaloneBinary, installation, expected, args, options, sha256);
   }
-  if (!hasLegacyNpmRuntimePackage(installation)) {
+  if (!hasLegacyNpmRuntimePackage(installation, expected.package_version)) {
     throw new Error('Installed CLI binary or legacy npm runtime package was not found at the selected installation; no fallback was attempted.');
   }
   const inspect = (options.runtimeSpawnImpl ?? spawnSync)(process.execPath,
