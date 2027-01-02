@@ -386,3 +386,121 @@ test('copied Study V6 preserves method command selection, exact evidence and UNK
     }
   } finally { rmSync(f.dir, {recursive:true,force:true}); }
 });
+
+test('standalone native CLI binary verifies via runtime describe --json with zero @tiangong-lca/cli/runtime import', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'skills-standalone-binary-'));
+  try {
+    const binName = process.platform === 'win32' ? 'tiangong-lca.exe' : 'tiangong-lca';
+    const installDir = path.join(dir, 'standalone-install');
+    const binDir = path.join(installDir, 'bin');
+    mkdirSync(binDir, { recursive: true });
+    const binPath = path.join(binDir, binName);
+    const payloadBytes = Buffer.from('synthetic-standalone-rust-binary-v0.5.0');
+    writeFileSync(binPath, payloadBytes);
+    const realBin = realpathSync(binPath);
+    const binSha = hash(payloadBytes);
+    const contentSha = hash(JSON.stringify([{ path: binName, bytes: payloadBytes.byteLength, sha256: binSha }]));
+    const hostPlatform = `${process.platform}-${process.arch}`;
+    const descriptor = {
+      schema: 'tiangong-lca.cli-runtime-descriptor.v1',
+      scope: 'cli-binary',
+      package: { name: '@tiangong-lca/cli', version: '0.5.0', root: path.dirname(realBin), manifest_sha256: binSha },
+      platform: hostPlatform,
+      binary: { executable: realBin, bytes: payloadBytes.byteLength, sha256: binSha },
+      command: { executable: realBin, argv: [] },
+      files: [{ path: binName, bytes: payloadBytes.byteLength, sha256: binSha }],
+      content_sha256: contentSha,
+    };
+
+    const expFile = path.join(dir, 'expectation.json');
+    const writeExp = (obj) => {
+      writeFileSync(expFile, JSON.stringify(obj));
+      return hash(readFileSync(expFile));
+    };
+    const expSha = writeExp({
+      schema: 'tiangong-lca.cli-runtime-expectation.v1',
+      package_version: '0.5.0',
+      platform: hostPlatform,
+      binary_sha256: binSha,
+      content_sha256: contentSha,
+    });
+
+    assert.equal(existsSync(path.join(installDir, 'package.json')), false);
+    assert.equal(existsSync(path.join(installDir, 'node_modules')), false);
+
+    const calls = [];
+    const mockDescribe = (cmd, argv) => {
+      calls.push([cmd, argv]);
+      assert.equal(cmd, realBin);
+      assert.deepEqual(argv, ['runtime', 'describe', '--json']);
+      return { status: 0, stdout: `${JSON.stringify(descriptor)}\n`, stderr: '' };
+    };
+    const env = { ...cleanEnv(), ...fields(installDir, expFile, expSha), PATH: '' };
+    const selected = normalizeCliRuntimeArgs(['study', 'capabilities', '--json'], { env });
+    const inv = buildTiangongInvocation(selected.args, { ...selected, runtimeSpawnImpl: mockDescribe, spawnOptions: { env } });
+    assert.equal(inv.mode, 'installed');
+    assert.equal(inv.command, realBin);
+    assert.deepEqual(inv.args, ['study', 'capabilities', '--json']);
+    assert.equal(inv.runtime.scope, 'cli-binary');
+    assert.equal(inv.runtime.package.version, '0.5.0');
+    assert.equal(calls.length, 1);
+
+    // Direct binary path as cliInstallation also works
+    const directEnv = { ...cleanEnv(), ...fields(binPath, expFile, expSha), PATH: '' };
+    const directSel = normalizeCliRuntimeArgs(['--version'], { env: directEnv });
+    const directInv = buildTiangongInvocation(directSel.args, { ...directSel, runtimeSpawnImpl: mockDescribe, spawnOptions: { env: directEnv } });
+    assert.equal(directInv.command, realBin);
+    assert.deepEqual(directInv.args, ['--version']);
+
+    // Node-bound expectation MUST fail closed on standalone binary
+    const nodeExpSha = writeExp({
+      schema: 'tiangong-lca.cli-runtime-expectation.v1',
+      package_version: '0.5.0',
+      content_sha256: contentSha,
+      node_version: process.versions.node,
+      node_sha256: 'a'.repeat(64),
+    });
+    assert.throws(
+      () => buildTiangongInvocation([], { cliInstallation: installDir, cliRuntimeExpectationFile: expFile, cliRuntimeExpectationSha256: nodeExpSha, runtimeSpawnImpl: mockDescribe }),
+      /Node-bound runtime expectation/,
+    );
+
+    // Mismatched descriptor (binary lies about version or digest) MUST fail closed
+    const badDesc = { ...descriptor, package: { ...descriptor.package, version: '9.9.9' } };
+    const validSha = writeExp({
+      schema: 'tiangong-lca.cli-runtime-expectation.v1',
+      package_version: '0.5.0',
+      platform: hostPlatform,
+      binary_sha256: binSha,
+      content_sha256: contentSha,
+    });
+    assert.throws(
+      () => buildTiangongInvocation([], {
+        cliInstallation: installDir,
+        cliRuntimeExpectationFile: expFile,
+        cliRuntimeExpectationSha256: validSha,
+        runtimeSpawnImpl: () => ({ status: 0, stdout: JSON.stringify(badDesc), stderr: '' }),
+      }),
+      /unsupported or mismatched standalone runtime descriptor/,
+    );
+
+    // Tampered on-disk binary bytes MUST fail closed before spawning the binary
+    let spawnedAfterTamper = false;
+    writeFileSync(binPath, Buffer.from('tampered-binary-bytes'));
+    assert.throws(
+      () => buildTiangongInvocation([], {
+        cliInstallation: installDir,
+        cliRuntimeExpectationFile: expFile,
+        cliRuntimeExpectationSha256: validSha,
+        runtimeSpawnImpl: () => {
+          spawnedAfterTamper = true;
+          return { status: 0, stdout: JSON.stringify(descriptor), stderr: '' };
+        },
+      }),
+      /content digest does not match/,
+    );
+    assert.equal(spawnedAfterTamper, false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
