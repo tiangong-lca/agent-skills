@@ -38,11 +38,38 @@ function findStandaloneBinary(installation) {
   return null;
 }
 
+function hasLegacyNpmRuntimePackage(installation) {
+  if (!existsSync(installation) || !statSync(installation).isDirectory()) return false;
+  const manifestPath = path.join(installation, 'package.json');
+  if (!existsSync(manifestPath) || !lstatSync(manifestPath).isFile()) return false;
+  try {
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    return Boolean(
+      manifest &&
+      typeof manifest === 'object' &&
+      manifest.name === '@tiangong-lca/cli' &&
+      manifest.exports &&
+      typeof manifest.exports === 'object' &&
+      Object.hasOwn(manifest.exports, './runtime'),
+    );
+  } catch {
+    return false;
+  }
+}
+
+function sameFileIdentity(left, right) {
+  return left.dev === right.dev && left.ino === right.ino &&
+    left.size === right.size && left.mtimeNs === right.mtimeNs;
+}
+
 function verifyStandaloneBinary(binaryPath, installation, expected, args, options, expectationSha256) {
   if (!expected || typeof expected !== 'object' || Array.isArray(expected) ||
       expected.schema !== 'tiangong-lca.cli-runtime-expectation.v1' ||
+      (expected.scope !== undefined && expected.scope !== 'cli-binary') ||
       typeof expected.package_version !== 'string' || !expected.package_version ||
-      typeof expected.content_sha256 !== 'string' || !SHA256_RE.test(expected.content_sha256)) {
+      typeof expected.content_sha256 !== 'string' || !SHA256_RE.test(expected.content_sha256) ||
+      (expected.binary_sha256 !== undefined &&
+        (typeof expected.binary_sha256 !== 'string' || !SHA256_RE.test(expected.binary_sha256)))) {
     throw new Error('Installed CLI runtime expectation is invalid.');
   }
   if (expected.node_version !== undefined || expected.node_sha256 !== undefined) {
@@ -50,7 +77,8 @@ function verifyStandaloneBinary(binaryPath, installation, expected, args, option
   }
   const realInstall = realpathSync(installation);
   const realBinary = realpathSync(binaryPath);
-  if (!isWithinOrEqual(realBinary, realInstall) || !lstatSync(realBinary).isFile()) {
+  const beforeStat = lstatSync(realBinary, { bigint: true });
+  if (!isWithinOrEqual(realBinary, realInstall) || !beforeStat.isFile()) {
     throw new Error('Installed CLI binary resolves outside the selected installation.');
   }
   const binaryBytes = readFileSync(realBinary);
@@ -75,6 +103,10 @@ function verifyStandaloneBinary(binaryPath, installation, expected, args, option
     });
   if (inspect.error || inspect.status !== 0) {
     throw new Error(`Installed CLI identity verification failed; no installation, build or fallback was attempted: ${inspect.error?.message ?? inspect.stderr?.trim() ?? inspect.status}`);
+  }
+  const afterStat = lstatSync(realBinary, { bigint: true });
+  if (!afterStat.isFile() || !sameFileIdentity(beforeStat, afterStat)) {
+    throw new Error('Installed CLI binary changed during verification; no fallback was attempted.');
   }
   const runtime = JSON.parse(inspect.stdout);
   const hostPlatform = `${process.platform}-${process.arch}`;
@@ -115,11 +147,33 @@ export function installedInvocation(args, options) {
   if (sha256Hex(bytes) !== sha256) {
     throw new Error('Installed CLI runtime expectation changed; restore the approved evidence or explicitly configure newly qualified evidence. No fallback was attempted.');
   }
+  let expected;
+  try {
+    expected = JSON.parse(bytes.toString('utf8'));
+  } catch {
+    throw new Error('Installed CLI runtime expectation is invalid.');
+  }
+  if (!expected || typeof expected !== 'object' || Array.isArray(expected) ||
+      expected.schema !== 'tiangong-lca.cli-runtime-expectation.v1') {
+    throw new Error('Installed CLI runtime expectation is invalid.');
+  }
+  const isStandaloneExpectation = expected.scope === 'cli-binary' || expected.binary_sha256 !== undefined;
+  const isNodeBoundExpectation = expected.node_version !== undefined || expected.node_sha256 !== undefined;
+  if (isStandaloneExpectation && isNodeBoundExpectation) {
+    throw new Error('Standalone CLI binary does not satisfy a Node-bound runtime expectation.');
+  }
   const standaloneBinary = existsSync(installation) ? findStandaloneBinary(installation) : null;
+  if (isStandaloneExpectation) {
+    if (!standaloneBinary) {
+      throw new Error('Installed standalone CLI binary is missing from the selected installation; no legacy fallback was attempted.');
+    }
+    return verifyStandaloneBinary(standaloneBinary, installation, expected, args, options, sha256);
+  }
   if (standaloneBinary) {
-    return verifyStandaloneBinary(
-      standaloneBinary, installation, JSON.parse(bytes.toString('utf8')), args, options, sha256,
-    );
+    return verifyStandaloneBinary(standaloneBinary, installation, expected, args, options, sha256);
+  }
+  if (!hasLegacyNpmRuntimePackage(installation)) {
+    throw new Error('Installed CLI binary or legacy npm runtime package was not found at the selected installation; no fallback was attempted.');
   }
   const inspect = (options.runtimeSpawnImpl ?? spawnSync)(process.execPath,
     ['--input-type=module', '--eval', inspectProgram], {

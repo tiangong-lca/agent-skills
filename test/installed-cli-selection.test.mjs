@@ -500,6 +500,71 @@ test('standalone native CLI binary verifies via runtime describe --json with zer
       /content digest does not match/,
     );
     assert.equal(spawnedAfterTamper, false);
+
+    // Binary swapped during verification MUST fail closed
+    writeFileSync(binPath, payloadBytes);
+    assert.throws(
+      () => buildTiangongInvocation([], {
+        cliInstallation: installDir,
+        cliRuntimeExpectationFile: expFile,
+        cliRuntimeExpectationSha256: validSha,
+        runtimeSpawnImpl: () => {
+          writeFileSync(binPath, Buffer.from('swapped-mid-flight-payload-bytes!!'));
+          return { status: 0, stdout: `${JSON.stringify(descriptor)}\n`, stderr: '' };
+        },
+      }),
+      /changed during verification/,
+    );
+
+    // Missing standalone binary MUST NEVER fall through to legacy npm inspection even when a package.json exists
+    const missingBinDir = path.join(dir, 'missing-standalone-install');
+    mkdirSync(missingBinDir, { recursive: true });
+    writeFileSync(
+      path.join(missingBinDir, 'package.json'),
+      JSON.stringify({ name: '@tiangong-lca/cli', exports: { './runtime': './index.js' } }),
+    );
+    let legacyFallbackSpawned = false;
+    const legacyPoisonSpawn = () => {
+      legacyFallbackSpawned = true;
+      return {
+        status: 0,
+        stdout: JSON.stringify({
+          schema: 'tiangong-lca.cli-runtime-descriptor.v1',
+          package: { name: '@tiangong-lca/cli', version: '0.5.0', root: realpathSync(missingBinDir) },
+          command: { executable: '/unverified-example', argv: [] },
+        }),
+        stderr: '',
+      };
+    };
+    assert.throws(
+      () => buildTiangongInvocation([], {
+        cliInstallation: missingBinDir,
+        cliRuntimeExpectationFile: expFile,
+        cliRuntimeExpectationSha256: validSha,
+        runtimeSpawnImpl: legacyPoisonSpawn,
+      }),
+      /standalone CLI binary is missing/,
+    );
+    assert.equal(legacyFallbackSpawned, false);
+
+    // Empty installation without package.json or binary MUST fail closed before any spawn even without binary_sha256
+    const emptyInstallDir = path.join(dir, 'empty-install');
+    mkdirSync(emptyInstallDir, { recursive: true });
+    const bareExpSha = writeExp({
+      schema: 'tiangong-lca.cli-runtime-expectation.v1',
+      package_version: '0.5.0',
+      content_sha256: contentSha,
+    });
+    assert.throws(
+      () => buildTiangongInvocation([], {
+        cliInstallation: emptyInstallDir,
+        cliRuntimeExpectationFile: expFile,
+        cliRuntimeExpectationSha256: bareExpSha,
+        runtimeSpawnImpl: legacyPoisonSpawn,
+      }),
+      /not found at the selected installation/,
+    );
+    assert.equal(legacyFallbackSpawned, false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -36,8 +36,8 @@ checkPaths:
   - scripts/docpact
   - scripts/docpact-gate.sh
   - scripts/install-git-hooks.sh
-lastReviewedAt: 2026-12-30
-lastReviewedCommit: 03898a6ab73cbbfe4a9268058589e868630f3488
+lastReviewedAt: 2027-01-03
+lastReviewedCommit: a8ef05dea091b531a3b75de98cc316f533f8a096
 lastReviewedNote: "Recorded updated authoring-guidance contract checks for runtime discovery (--help --json / runtime describe --json), semantic bounded-repair next_actions without hardcoded PR #283, and single-task managed Foundry vs batch/direct-CLI boundaries (#201, resolves #199); CI and bootstrap fixtures remain unchanged."
 related:
   - AGENTS.md

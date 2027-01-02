@@ -43,8 +43,8 @@ checkPaths:
   - scripts/docpact
   - scripts/docpact-gate.sh
   - scripts/install-git-hooks.sh
-lastReviewedAt: 2026-12-30
-lastReviewedCommit: 03898a6ab73cbbfe4a9268058589e868630f3488
+lastReviewedAt: 2027-01-03
+lastReviewedCommit: a8ef05dea091b531a3b75de98cc316f533f8a096
 lastReviewedNote: "Removed stale CLI 0.1.24/0.2.0 and Foundry 0.1.15 version targets from active guidance, directed agents to runtime --help --json / runtime describe --json discovery, clarified single-task managed Foundry vs batch/direct-CLI boundaries, and kept legacy launcher/bootstrap fixtures untouched (#201, resolves #199)."
 related:
   - .docpact/config.yaml
